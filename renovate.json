@@ -14,7 +14,13 @@
 	"ignoreTests": false,
 	"rebaseWhen": "conflicted",
 	"addLabels": ["dependencies"],
-	"ignorePaths": ["**/node_modules/**", "**/vendor/**", "tests/generated/**", "**/.mise/locks/**", "**/.config/mise/locks/**"],
+	"ignorePaths": [
+		"**/node_modules/**",
+		"**/vendor/**",
+		"tests/generated/**",
+		"**/.mise/locks/**",
+		"**/.config/mise/locks/**"
+	],
 	"vulnerabilityAlerts": {
 		"enabled": true,
 		"automerge": false,
