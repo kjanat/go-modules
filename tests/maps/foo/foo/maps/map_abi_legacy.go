@@ -299,7 +299,6 @@ func LegacyStrings(x cm.List[string]) (result cm.List[string]) {
 }
 
 //go:wasmexport foo:foo/maps#named-roundtrip
-//export foo:foo/maps#named-roundtrip
 func wasmexport_NamedRoundtrip(x0 *cm.Tuple[string, uint32], x1 uint32) (result *Names) {
 	x := cm.LiftMap[Names]((*cm.Tuple[string, uint32])(x0), (uint32)(x1))
 	result_ := Exports.NamedRoundtrip(x)
@@ -308,7 +307,6 @@ func wasmexport_NamedRoundtrip(x0 *cm.Tuple[string, uint32], x1 uint32) (result 
 }
 
 //go:wasmexport foo:foo/maps#same-roundtrip
-//export foo:foo/maps#same-roundtrip
 func wasmexport_SameRoundtrip(x0 *[2]string, x1 uint32) (result *Same) {
 	x := cm.LiftMap[Same]((*[2]string)(x0), (uint32)(x1))
 	result_ := Exports.SameRoundtrip(x)
@@ -317,7 +315,6 @@ func wasmexport_SameRoundtrip(x0 *[2]string, x1 uint32) (result *Same) {
 }
 
 //go:wasmexport foo:foo/maps#anonymous-param
-//export foo:foo/maps#anonymous-param
 func wasmexport_AnonymousParam(x0 *cm.Tuple[string, uint64], x1 uint32) {
 	x := cm.LiftMap[cm.Map[string, uint64]]((*cm.Tuple[string, uint64])(x0), (uint32)(x1))
 	Exports.AnonymousParam(x)
@@ -325,7 +322,6 @@ func wasmexport_AnonymousParam(x0 *cm.Tuple[string, uint64], x1 uint32) {
 }
 
 //go:wasmexport foo:foo/maps#anonymous-ret
-//export foo:foo/maps#anonymous-ret
 func wasmexport_AnonymousRet() (result *cm.Map[rune, bool]) {
 	result_ := Exports.AnonymousRet()
 	result = &result_
@@ -333,7 +329,6 @@ func wasmexport_AnonymousRet() (result *cm.Map[rune, bool]) {
 }
 
 //go:wasmexport foo:foo/maps#nested
-//export foo:foo/maps#nested
 func wasmexport_Nested(x0 *cm.Tuple[string, cm.Map[uint8, float64]], x1 uint32) (result *cm.Map[int64, Names]) {
 	x := cm.LiftMap[cm.Map[string, cm.Map[uint8, float64]]]((*cm.Tuple[string, cm.Map[uint8, float64]])(x0), (uint32)(x1))
 	result_ := Exports.Nested(x)
@@ -342,7 +337,6 @@ func wasmexport_Nested(x0 *cm.Tuple[string, cm.Map[uint8, float64]], x1 uint32) 
 }
 
 //go:wasmexport foo:foo/maps#option-map
-//export foo:foo/maps#option-map
 func wasmexport_OptionMap(x0 uint32, x1 *cm.Tuple[bool, string], x2 uint32) (result *cm.Option[cm.Map[uint16, int8]]) {
 	x := lift_OptionMapBoolString((uint32)(x0), (*cm.Tuple[bool, string])(x1), (uint32)(x2))
 	result_ := Exports.OptionMap(x)
@@ -351,7 +345,6 @@ func wasmexport_OptionMap(x0 uint32, x1 *cm.Tuple[bool, string], x2 uint32) (res
 }
 
 //go:wasmexport foo:foo/maps#result-map
-//export foo:foo/maps#result-map
 func wasmexport_ResultMap() (result *cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]) {
 	result_ := Exports.ResultMap()
 	result = &result_
@@ -359,7 +352,6 @@ func wasmexport_ResultMap() (result *cm.MapResult[cm.Map[int16, uint8], cm.Map[i
 }
 
 //go:wasmexport foo:foo/maps#mixed-result-roundtrip
-//export foo:foo/maps#mixed-result-roundtrip
 func wasmexport_MixedResultRoundtrip(x0 uint32, x1 uint64, x2 uint64, x3 uint64) (result *MixedResult) {
 	x := lift_MixedResult((uint32)(x0), (uint64)(x1), (uint64)(x2), (uint64)(x3))
 	result_ := Exports.MixedResultRoundtrip(x)
@@ -368,7 +360,6 @@ func wasmexport_MixedResultRoundtrip(x0 uint32, x1 uint64, x2 uint64, x3 uint64)
 }
 
 //go:wasmexport foo:foo/maps#record-map
-//export foo:foo/maps#record-map
 func wasmexport_RecordMap(x0 *[2]string, x1 uint32, x2 *cm.Tuple[string, uint32], x3 uint32) (result *Config) {
 	x := lift_Config((*[2]string)(x0), (uint32)(x1), (*cm.Tuple[string, uint32])(x2), (uint32)(x3))
 	result_ := Exports.RecordMap(x)
@@ -377,7 +368,6 @@ func wasmexport_RecordMap(x0 *[2]string, x1 uint32, x2 *cm.Tuple[string, uint32]
 }
 
 //go:wasmexport foo:foo/maps#variant-map
-//export foo:foo/maps#variant-map
 func wasmexport_VariantMap(x0 uint32, x1 uint64, x2 uint64, x3 uint64) (result *Entry) {
 	x := lift_Entry((uint32)(x0), (uint64)(x1), (uint64)(x2), (uint64)(x3))
 	result_ := Exports.VariantMap(x)
@@ -386,7 +376,6 @@ func wasmexport_VariantMap(x0 uint32, x1 uint64, x2 uint64, x3 uint64) (result *
 }
 
 //go:wasmexport foo:foo/maps#wide-params
-//export foo:foo/maps#wide-params
 func wasmexport_WideParams(params *wasmexport_WideParams_params) (result0 uint32) {
 	result := Exports.WideParams(params.x, params.factor, params.offset, params.access, params.a, params.b, params.c, params.d, params.e, params.f, params.g, params.h, params.i, params.j, params.k, params.l)
 	result0 = (uint32)(result)
@@ -394,7 +383,6 @@ func wasmexport_WideParams(params *wasmexport_WideParams_params) (result0 uint32
 }
 
 //go:wasmexport foo:foo/maps#legacy-strings
-//export foo:foo/maps#legacy-strings
 func wasmexport_LegacyStrings(x0 *string, x1 uint32) (result *cm.List[string]) {
 	x := cm.LiftList[cm.List[string]]((*string)(x0), (uint32)(x1))
 	result_ := Exports.LegacyStrings(x)

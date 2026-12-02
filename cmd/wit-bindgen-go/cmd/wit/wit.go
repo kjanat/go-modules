@@ -10,29 +10,34 @@ import (
 	"github.com/kjanat/go-modules/wit"
 )
 
-// Command is the CLI command for wit.
-var Command = &cli.Command{
-	Name:  "wit",
-	Usage: "reverses a WIT JSON file into WIT syntax",
-	Flags: []cli.Flag{
-		&cli.StringFlag{
-			Name:     "world",
-			Aliases:  []string{"w"},
-			Value:    "",
-			OnlyOnce: true,
-			Config:   cli.StringConfig{TrimSpace: true},
-			Usage:    "WIT world to emit, otherwise emit all worlds",
+// Command is the default CLI subcommand.
+var Command = NewCommand()
+
+// NewCommand returns a fresh CLI subcommand.
+func NewCommand() *cli.Command {
+	return &cli.Command{
+		Name:  "wit",
+		Usage: "reverses a WIT JSON file into WIT syntax",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:     "world",
+				Aliases:  []string{"w"},
+				Value:    "",
+				OnlyOnce: true,
+				Config:   cli.StringConfig{TrimSpace: true},
+				Usage:    "WIT world to emit, otherwise emit all worlds",
+			},
+			&cli.StringFlag{
+				Name:     "interface",
+				Aliases:  []string{"i"},
+				Value:    "",
+				OnlyOnce: true,
+				Config:   cli.StringConfig{TrimSpace: true},
+				Usage:    "WIT interface to emit, otherwise emit all interfaces",
+			},
 		},
-		&cli.StringFlag{
-			Name:     "interface",
-			Aliases:  []string{"i"},
-			Value:    "",
-			OnlyOnce: true,
-			Config:   cli.StringConfig{TrimSpace: true},
-			Usage:    "WIT interface to emit, otherwise emit all interfaces",
-		},
-	},
-	Action: action,
+		Action: action,
+	}
 }
 
 func action(ctx context.Context, cmd *cli.Command) error {

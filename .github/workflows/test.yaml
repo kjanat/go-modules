@@ -74,11 +74,6 @@ jobs:
           # Go runs wasip1 tests through go_wasip1_wasm_exec, a bash script that mounts the host root into the guest.
           - os: windows-latest
             task: test:go:wasip1
-          # TinyGo passes Windows host paths as the guest's PWD and preopens, which WASI resolves as relative names.
-          - os: windows-latest
-            task: test:tinygo:wasip1
-          - os: windows-latest
-            task: test:tinygo:wasip2
     steps:
       - *checkout
 
