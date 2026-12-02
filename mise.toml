@@ -142,7 +142,7 @@ cmp "$dir/wasm-tools.wasm.gz" internal/wasmtools/wasm-tools.wasm.gz
 
 [tools]
 kprint     = "0.65.0"
-tinygo     = "0.44.0"
+tinygo     = "0.45.0"
 wasm-tools = "{{ read_file(path='internal/wasmtools/embedded-release') | trim | split(pat='/v') | last | split(pat='-') | first }}"
 wasmtime   = "51.0.0"
 

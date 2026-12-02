@@ -14,49 +14,51 @@ import (
 )
 
 func main() {
-	err := Command.Run(context.Background(), os.Args)
+	err := newCommand().Run(context.Background(), os.Args)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-var Command = &cli.Command{
-	Name:  "wit-bindgen-go",
-	Usage: "inspect or manipulate WebAssembly Interface Types for Go",
-	Commands: []*cli.Command{
-		generate.Command,
-		wit.Command,
-		versionCommand,
-	},
-	Flags: []cli.Flag{
-		&cli.BoolFlag{
-			Name:        "version",
-			Usage:       "print the version",
-			HideDefault: true,
-			Local:       true,
+func newCommand() *cli.Command {
+	return &cli.Command{
+		Name:  "wit-bindgen-go",
+		Usage: "inspect or manipulate WebAssembly Interface Types for Go",
+		Commands: []*cli.Command{
+			generate.NewCommand(),
+			wit.NewCommand(),
+			newVersionCommand(),
 		},
-		&cli.BoolFlag{
-			Name:  "force-wit",
-			Usage: "force loading WIT via wasm-tools",
+		Flags: []cli.Flag{
+			&cli.BoolFlag{
+				Name:        "version",
+				Usage:       "print the version",
+				HideDefault: true,
+				Local:       true,
+			},
+			&cli.BoolFlag{
+				Name:  "force-wit",
+				Usage: "force loading WIT via wasm-tools",
+			},
+			&cli.BoolFlag{
+				Name:    "verbose",
+				Aliases: []string{"v"},
+				Usage:   "print verbose logging messages",
+			},
+			&cli.BoolFlag{
+				Name:    "debug",
+				Aliases: []string{"vv"},
+				Usage:   "print debug logging messages",
+			},
 		},
-		&cli.BoolFlag{
-			Name:    "verbose",
-			Aliases: []string{"v"},
-			Usage:   "print verbose logging messages",
-		},
-		&cli.BoolFlag{
-			Name:    "debug",
-			Aliases: []string{"vv"},
-			Usage:   "print debug logging messages",
-		},
-	},
-	Action: action,
+		Action: action,
+	}
 }
 
 func action(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Bool("version") {
-		return versionCommand.Run(ctx, nil)
+		return printVersion(ctx, cmd)
 	}
 	return cli.ShowAppHelp(cmd)
 }
@@ -71,11 +73,15 @@ func versionText() string {
 	return "v" + strings.TrimPrefix(version, "v")
 }
 
-var versionCommand = &cli.Command{
-	Name:  "version",
-	Usage: "print the version",
-	Action: func(ctx context.Context, cmd *cli.Command) error {
-		fmt.Fprintf(cmd.Writer, "%s version %s\n", cmd.Root().Name, versionText())
-		return nil
-	},
+func newVersionCommand() *cli.Command {
+	return &cli.Command{
+		Name:   "version",
+		Usage:  "print the version",
+		Action: printVersion,
+	}
+}
+
+func printVersion(_ context.Context, cmd *cli.Command) error {
+	_, err := fmt.Fprintf(cmd.Writer, "%s version %s\n", cmd.Root().Name, versionText())
+	return err
 }

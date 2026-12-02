@@ -24,7 +24,6 @@ func Tally(x cm.Map[uint32, uint32]) {
 }
 
 //go:wasmexport foo:foo/counts#tally
-//export foo:foo/counts#tally
 func wasmexport_Tally(x0 *[2]uint32, x1 uint32) {
 	x := cm.LiftMap[cm.Map[uint32, uint32]]((*[2]uint32)(x0), (uint32)(x1))
 	Exports.Tally(x)

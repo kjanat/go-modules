@@ -16,58 +16,63 @@ import (
 	"github.com/kjanat/go-modules/wit/logging"
 )
 
-// Command is the CLI command for wit.
-var Command = &cli.Command{
-	Name:    "generate",
-	Aliases: []string{"go"},
-	Usage:   "generate Go bindings from from WIT (WebAssembly Interface Types)",
-	Flags: []cli.Flag{
-		&cli.StringFlag{
-			Name:     "world",
-			Aliases:  []string{"w"},
-			Value:    "",
-			OnlyOnce: true,
-			Config:   cli.StringConfig{TrimSpace: true},
-			Usage:    "WIT world to generate, otherwise generate the first world",
+// Command is the default CLI subcommand.
+var Command = NewCommand()
+
+// NewCommand returns a fresh CLI subcommand.
+func NewCommand() *cli.Command {
+	return &cli.Command{
+		Name:    "generate",
+		Aliases: []string{"go"},
+		Usage:   "generate Go bindings from from WIT (WebAssembly Interface Types)",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:     "world",
+				Aliases:  []string{"w"},
+				Value:    "",
+				OnlyOnce: true,
+				Config:   cli.StringConfig{TrimSpace: true},
+				Usage:    "WIT world to generate, otherwise generate the first world",
+			},
+			&cli.StringFlag{
+				Name:      "out",
+				Aliases:   []string{"o"},
+				Value:     ".",
+				TakesFile: true,
+				OnlyOnce:  true,
+				Config:    cli.StringConfig{TrimSpace: true},
+				Usage:     "output directory",
+			},
+			&cli.StringFlag{
+				Name:     "package-root",
+				Aliases:  []string{"p"},
+				Value:    "",
+				OnlyOnce: true,
+				Config:   cli.StringConfig{TrimSpace: true},
+				Usage:    "Go package root, e.g. github.com/org/repo/internal",
+			},
+			&cli.StringFlag{
+				Name:     "cm",
+				Value:    "",
+				OnlyOnce: true,
+				Config:   cli.StringConfig{TrimSpace: true},
+				Usage:    "import path for the Component Model utility package (default: github.com/kjanat/go-modules/cm)",
+			},
+			&cli.BoolFlag{
+				Name:  "versioned",
+				Usage: "emit versioned Go package(s) corresponding to WIT package version",
+			},
+			&cli.BoolFlag{
+				Name:  "generate-wit",
+				Usage: "generate a WIT file for each generated Go package corresponding to each WIT world or interface",
+			},
+			&cli.BoolFlag{
+				Name:  "dry-run",
+				Usage: "do not write files; print to stdout",
+			},
 		},
-		&cli.StringFlag{
-			Name:      "out",
-			Aliases:   []string{"o"},
-			Value:     ".",
-			TakesFile: true,
-			OnlyOnce:  true,
-			Config:    cli.StringConfig{TrimSpace: true},
-			Usage:     "output directory",
-		},
-		&cli.StringFlag{
-			Name:     "package-root",
-			Aliases:  []string{"p"},
-			Value:    "",
-			OnlyOnce: true,
-			Config:   cli.StringConfig{TrimSpace: true},
-			Usage:    "Go package root, e.g. github.com/org/repo/internal",
-		},
-		&cli.StringFlag{
-			Name:     "cm",
-			Value:    "",
-			OnlyOnce: true,
-			Config:   cli.StringConfig{TrimSpace: true},
-			Usage:    "import path for the Component Model utility package (default: github.com/kjanat/go-modules/cm)",
-		},
-		&cli.BoolFlag{
-			Name:  "versioned",
-			Usage: "emit versioned Go package(s) corresponding to WIT package version",
-		},
-		&cli.BoolFlag{
-			Name:  "generate-wit",
-			Usage: "generate a WIT file for each generated Go package corresponding to each WIT world or interface",
-		},
-		&cli.BoolFlag{
-			Name:  "dry-run",
-			Usage: "do not write files; print to stdout",
-		},
-	},
-	Action: action,
+		Action: action,
+	}
 }
 
 // Config is the configuration for the `generate` command.
@@ -113,7 +118,7 @@ func action(ctx context.Context, cmd *cli.Command) error {
 }
 
 func parseFlags(_ context.Context, cmd *cli.Command) (*config, error) {
-	logger := witcli.Logger(cmd.Bool("verbose"), cmd.Bool("debug"))
+	logger := witcli.Logger(cmd.ErrWriter, cmd.Bool("verbose"), cmd.Bool("debug"))
 	dryRun := cmd.Bool("dry-run")
 	out := cmd.String("out")
 
