@@ -15,6 +15,7 @@ interface api {
 	type table = map<string, u32>;
 	echo: func(input: table) -> table;
 	pairs: func(input: option<map<string, string>>);
+	count: func(input: table) -> u32;
 }
 world example {
 	import api;
@@ -41,6 +42,7 @@ world example {
 	}
 	generated := b.String()
 	for _, want := range []string{
+		"runtime.KeepAlive(_cmArena)\n\treturn uint32(_cmResult[0])",
 		`"github.com/kjanat/go-modules/cm"`,
 		"type Table cm.Map[string, uint32]",
 		"func Echo(input Table) (result Table)",

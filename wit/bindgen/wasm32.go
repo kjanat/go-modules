@@ -274,6 +274,7 @@ func (w *wasm32Generator) defineExport(decl *funcDecl, b *strings.Builder, rawAr
 	} else if len(rawResults) != 0 {
 		b.WriteString("var _cmResult [1]uint64\n")
 		w.flattenParams(b, f.scope, "_cmArena", "_cmResult", f.results)
+		fmt.Fprintf(b, "%s.KeepAlive(_cmArena)\n", w.file.Import("runtime"))
 		fmt.Fprintf(b, "return %s\n", w.rawValue(w.rawType(rawResults[0]), "_cmResult[0]"))
 	} else {
 		fmt.Fprintf(b, "%s.KeepAlive(_cmArena)\n", w.file.Import("runtime"))

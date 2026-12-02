@@ -1368,5 +1368,6 @@ func wasmexport_WideParams_memory32(_cmArg0 uint32) uint32 {
 	_cmValue := _cmArena.Allocate(4, 4)
 	memory32Value_____________________________________Store(_cmArena, _cmValue, result)
 	memory32Layout_.Flatten(_cmValue, _cmResult[0:1])
+	runtime.KeepAlive(_cmArena)
 	return uint32(_cmResult[0])
 }

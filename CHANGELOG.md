@@ -2,6 +2,19 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Add `cm.MapOK`, `cm.MapErr`, and `cm.MapResultPointer` for portable construction and generic handling of map-bearing results.
+
+### Changed
+
+- Close the embedded wasm-tools runtime before decoding WIT output, and clean up failed or panicking initialization.
+- Avoid lock contention in the standard Go map allocator, preserve bytes on startup reallocation, and reject invalid variant tags and sequence spans that exceed memory32.
+- Keep temporary wire buffers alive through the final read of direct results in generated standard Go map exports.
+- Emit record JSON tags only for exported Go fields.
+
 ## [v0.12.0] - 2026-11-27
 
 ### Added
@@ -348,6 +361,7 @@ Initial version, supporting [TinyGo](https://tinygo.org/) + [WASI](https://wasi.
 - Because Go does not have a native tagged union type, pointers represented in `variant` and `result` types may not be visible to the garbage collector and may be freed while still in use.
 - Support for mainline [Go](https://go.dev/).
 
+[Unreleased]: https://github.com/kjanat/go-modules/compare/v0.12.0...HEAD
 [v0.12.0]: https://github.com/kjanat/go-modules/compare/v0.11.1...v0.12.0
 [v0.11.1]: https://github.com/kjanat/go-modules/compare/v0.11.0...v0.11.1
 [v0.11.0]: https://github.com/kjanat/go-modules/compare/v0.10.0...v0.11.0
