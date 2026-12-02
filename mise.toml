@@ -10,7 +10,7 @@ vet                         = { run = "go vet ./... ./cm/... ./tests/...", descr
     "go mod tidy -diff",
     "go mod verify",
     # The generated fixture type-checker imports the in-tree cm module.
-    "go test -skip '^TestGenerateTestdata$' ./...",
+    "go test -skip=TestGenerateTestdata ./...",
     "go -C cm mod tidy -diff",
     "go -C cm mod verify",
     "go -C cm test ./..."
