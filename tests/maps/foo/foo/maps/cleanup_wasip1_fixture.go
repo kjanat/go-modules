@@ -17,19 +17,7 @@ import (
 func CheckPanickedExportForTest() {
 	wasm32.CheckImportCleanupForTest()
 
-	// A legacy export can hand an alias into user code. A subsequent
-	// managed call must not collect the legacy buffer.
-	legacyCollected := make(chan struct{}, 1)
-	legacy := wasm32.WatchExportBufferForTest(legacyCollected)
-	defer wasm32.ReleaseInput(legacy)
-	for i, b := range []byte("legacy") {
-		wasm32.Store(legacy+uint32(i), b)
-	}
-	wasmexport_LegacyString(cm.U32ToPointer[byte](legacy), 6)
-	baselineInputs, _, baselineBytes, _ := wasm32.AllocationSnapshotForTest()
-	if baselineInputs != 1 || baselineBytes == 0 {
-		panic("legacy argument was not retained")
-	}
+	checkNonMapExportCleanup()
 
 	collected := make(chan struct{}, 2)
 	first := wasm32.WatchExportBufferForTest(collected)
@@ -58,15 +46,51 @@ func CheckPanickedExportForTest() {
 	}
 	expectExportPanic("unsafe.Slice", func() { wasmexport_RecordMap_memory32(0, 0, 0, 0) })
 
-	if in, out, inBytes, outBytes := wasm32.AllocationSnapshotForTest(); in != baselineInputs || out != 0 || inBytes != baselineBytes || outBytes != 0 {
+	if in, out, inBytes, outBytes := wasm32.AllocationSnapshotForTest(); in != 0 || out != 0 || inBytes != 0 || outBytes != 0 {
 		panic("failed export left canonical buffers rooted")
 	}
 
 	Exports.RecordMap = original
 	addr := wasmexport_RecordMap_memory32(0, 0, 0, 0)
 	wasmexport_RecordMap_memory32_post(addr)
-	if len(legacyCollected) != 0 || wasm32.Load[byte](legacy) != 'l' {
-		panic("managed export reclaimed a legacy buffer")
+}
+
+// Exercise a non-map export sharing the map world's allocator. Its callback
+// keeps a nested string after returning, and the host keeps the result until
+// post-return.
+func checkNonMapExportCleanup() {
+	original := Exports.LegacyStrings
+	defer func() { Exports.LegacyStrings = original }()
+	var retained string
+	Exports.LegacyStrings = func(x cm.List[string]) cm.List[string] {
+		retained = x.Slice()[0]
+		return x
+	}
+
+	for range 8 {
+		collected := make(chan struct{}, 2)
+		header := wasm32.WatchExportBufferForTest(collected)
+		data := wasm32.WatchExportBufferForTest(collected)
+		wasm32.Store(header, data)
+		wasm32.Store(header+4, uint32(len("nested")))
+		for i, b := range []byte("nested") {
+			wasm32.Store(data+uint32(i), b)
+		}
+		result := wasmexport_LegacyStrings_memory32(header, 1)
+		for attempt := 0; attempt < 20 && len(collected) != 2; attempt++ {
+			runtime.GC()
+			runtime.Gosched()
+		}
+		if len(collected) != 2 || retained != "nested" {
+			panic("non-map arguments were retained or aliased")
+		}
+		if value := wasm32.LoadString(wasm32.Load[uint32](result)); value != "nested" {
+			panic("non-map result lost its backing data before post-return")
+		}
+		wasmexport_LegacyStrings_memory32_post(result)
+		if in, out, bytesIn, bytesOut := wasm32.AllocationSnapshotForTest(); in != 0 || out != 0 || bytesIn != 0 || bytesOut != 0 {
+			panic("non-map export left canonical buffers rooted")
+		}
 	}
 }
 

@@ -64,6 +64,7 @@ func check() uint32 {
 		if n, _ := inner.Get("out"); n != 6 {
 			panic(n)
 		}
+		words := maps.LegacyStrings(cm.ToList([]string{"nested", "text"}))
 		maps.AnonymousParam(cm.ToMap(map[string]uint64{"key": 100}))
 		if value, found := maps.AnonymousRet().Get('z'); !found || !value {
 			panic("bad anonymous result")
@@ -93,6 +94,9 @@ func check() uint32 {
 			panic("bad flags joined variant")
 		}
 		runtime.GC()
+		if !slices.Equal(words.Slice(), []string{"nested", "text"}) {
+			panic("non-map import lost lifted strings after GC")
+		}
 		if label, _ := cfg.Labels.Get("l"); label != "longer string" {
 			panic("bad record string after GC")
 		}

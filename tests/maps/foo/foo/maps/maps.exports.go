@@ -65,10 +65,10 @@ var Exports struct {
 	//	u32) -> u32
 	WideParams func(x Names, factor float32, offset int8, access Rights, a uint32, b uint32, c uint32, d uint32, e uint32, f uint32, g uint32, h uint32, i uint32, j uint32, k uint32, l uint32) (result uint32)
 
-	// LegacyString represents the caller-defined, exported function "legacy-string".
+	// LegacyStrings represents the caller-defined, exported function "legacy-strings".
 	//
-	//	legacy-string: func(x: string)
-	LegacyString func(x string)
+	//	legacy-strings: func(x: list<string>) -> list<string>
+	LegacyStrings func(x cm.List[string]) (result cm.List[string])
 
 	// AllocationsBalanced represents the caller-defined, exported function "allocations-balanced".
 	//

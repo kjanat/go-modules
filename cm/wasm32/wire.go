@@ -65,17 +65,6 @@ func TakeExportInputs() Inputs {
 	return inputs
 }
 
-// PreserveLegacyExportInputs keeps roots for legacy bindings in a mixed
-// world. Those bindings can alias canonical storage in the lifted Go value.
-func PreserveLegacyExportInputs() {
-	inputs := TakeExportInputs()
-	procPin()
-	defer procUnpin()
-	for addr, buf := range inputs.buffers {
-		inputAllocations[addr] = buf
-	}
-}
-
 // BeginImport records allocations made while a synchronous core import
 // lowers its return values. Use it in a nosplit thunk around the raw import.
 //

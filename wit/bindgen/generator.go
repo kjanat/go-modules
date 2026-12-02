@@ -1736,7 +1736,7 @@ func (g *generator) goParams(scope gen.Scope, dir wit.Direction, params []wit.Pa
 func (g *generator) declareFunction(owner wit.TypeOwner, dir wit.Direction, f *wit.Function) (*funcDecl, error) {
 	file := g.fileFor(owner)
 	var wasmFile *gen.File
-	mapABI := usesMap(f)
+	mapABI := g.usesManagedWasmABI(dir, f)
 	if mapABI {
 		wasmFile = g.mapABIFile(file.Package, false)
 	} else {
@@ -1886,8 +1886,8 @@ func (g *generator) defineImportedFunction(decl *funcDecl) error {
 	if !g.define(dir, decl.f) {
 		return nil
 	}
-	if usesMap(decl.f) {
-		g.defineStandardMapFunction(decl)
+	if g.usesManagedWasmABI(dir, decl.f) {
+		g.defineStandardWasmFunction(decl)
 	}
 
 	file := decl.goFunc.file
@@ -2069,8 +2069,8 @@ func (g *generator) defineExportedFunction(decl *funcDecl) error {
 	if !g.define(dir, decl.f) {
 		return nil
 	}
-	if usesMap(decl.f) {
-		g.defineStandardMapFunction(decl)
+	if g.usesManagedWasmABI(dir, decl.f) {
+		g.defineStandardWasmFunction(decl)
 	}
 	file := decl.goFunc.file
 	scope := g.exportScopes[decl.owner]
@@ -2123,10 +2123,6 @@ func (g *generator) defineExportedFunction(decl *funcDecl) error {
 
 	// Emit function body
 	wasmFile.WriteString(" {\n")
-	if g.worldUsesMapABI && !usesMap(decl.f) && exportUsesRealloc(decl.goFunc.params) {
-		function := g.preserveLegacyExportInputs(wasmFile.Package)
-		fmt.Fprintf(wasmFile, "%s()\n", function)
-	}
 
 	// Lift arguments
 	if compoundParams.typ == nil {

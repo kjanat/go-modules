@@ -17,9 +17,14 @@ interface api {
 	pairs: func(input: option<map<string, string>>);
 	count: func(input: table) -> u32;
 }
+interface text {
+	roundtrip: func(input: list<string>) -> list<string>;
+}
 world example {
 	import api;
 	export api;
+	import text;
+	export text;
 }
 `
 	res, err := wit.DecodeWIT(strings.NewReader(src))
@@ -43,6 +48,9 @@ world example {
 	generated := b.String()
 	for _, want := range []string{
 		"runtime.KeepAlive(_cmArena)\n\treturn uint32(_cmResult[0])",
+		"//go:wasmexport test:maps/text#roundtrip\nfunc wasmexport_Roundtrip_memory32",
+		"//go:wasmexport cabi_post_test:maps/text#roundtrip",
+		"//go:wasmimport test:maps/text roundtrip\nfunc wasmimport_Roundtrip_memory32",
 		`"github.com/kjanat/go-modules/cm"`,
 		"type Table cm.Map[string, uint32]",
 		"func Echo(input Table) (result Table)",
@@ -85,6 +93,7 @@ interface types {
 interface api {
 	use types.{scalar};
 	echo: func(v: scalar) -> scalar;
+	echo-text: func(v: string) -> string;
 }
 world simple { export api; }
 `

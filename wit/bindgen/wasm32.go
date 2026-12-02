@@ -35,28 +35,28 @@ func worldUsesMapABI(world *wit.World) bool {
 	return false
 }
 
-func exportUsesRealloc(params []param) bool {
-	for _, p := range params {
-		if wit.HasPointer(p.typ) {
+// A mixed world shares the canonical allocators across its functions. Use
+// owned lifting for memory-backed signatures, including those without maps.
+func (g *generator) usesManagedWasmABI(dir wit.Direction, f *wit.Function) bool {
+	if usesMap(f) {
+		return true
+	}
+	if !g.worldUsesMapABI {
+		return false
+	}
+	for _, result := range f.Results {
+		if wit.HasPointer(result.Type) {
 			return true
 		}
 	}
-	return flatCount(params) > wit.MaxFlatParams
-}
-
-func (g *generator) preserveLegacyExportInputs(pkg *gen.Package) string {
-	const name = "preserveLegacyExportInputs"
-	standard := g.mapABIFile(pkg, true)
-	if !standard.HasName(name) {
-		standard.DeclareName(name)
-		wire := standard.Import(g.opts.cmPackage + "/wasm32")
-		fmt.Fprintf(standard, "func %s() { %s.PreserveLegacyExportInputs() }\n", name, wire)
-		legacy := pkg.File("map_input_legacy.go")
-		legacy.GoBuild = "!wasip1 || !wasm || tinygo"
-		legacy.GeneratedBy = g.opts.generatedBy
-		fmt.Fprintf(legacy, "func %s() {}\n", name)
+	flat := 0
+	for _, p := range f.Params {
+		if wit.HasPointer(p.Type) {
+			return true
+		}
+		flat += len(p.Type.Flat())
 	}
-	return name
+	return dir == wit.Exported && flat > wit.MaxFlatParams
 }
 
 func containsMap(t wit.Type) bool {
@@ -120,7 +120,7 @@ type wireCodecKey struct {
 	typ wit.Type
 }
 
-func (g *generator) defineStandardMapFunction(decl *funcDecl) {
+func (g *generator) defineStandardWasmFunction(decl *funcDecl) {
 	pkg := decl.goFunc.file.Package
 	if g.mapABIs == nil {
 		g.mapABIs = make(map[*gen.Package]*wasm32Generator)

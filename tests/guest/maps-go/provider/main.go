@@ -17,11 +17,7 @@ func init() {
 		checkRecovery()
 		return allocationsBalanced()
 	}
-	maps.Exports.LegacyString = func(s string) {
-		if s != "legacy" {
-			panic("bad legacy input")
-		}
-	}
+	maps.Exports.LegacyStrings = func(x cm.List[string]) cm.List[string] { return x }
 	maps.Exports.WideParams = func(x maps.Names, factor float32, offset int8, access maps.Rights,
 		a, b, c, d, e, f, g, h, i, j, k, l uint32) uint32 {
 		if value, ok := x.Get("x"); !ok || value != 11 || factor != 1.5 || offset != -7 ||

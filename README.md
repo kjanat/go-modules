@@ -93,8 +93,10 @@ zero. Startup memory remains reserved until instance disposal.
 Wire helpers require valid Canonical ABI memory. Generated standard Go map
 bindings use the `cabi_export_realloc` and `cabi_import_realloc` entry points
 to give each call its own incoming buffers. Regenerate the bindings for the
-whole component together when updating this runtime. A Go panic during lifting releases
-the entire batch, including values the decoder never visited. Result storage
+whole component together when updating this runtime. Exports in that component
+copy their memory-backed arguments into Go storage, so callbacks can keep the
+lifted values after the call. A Go panic during lifting releases the entire
+batch, including values the decoder never visited. Result storage
 stays local until lowering succeeds, then remains live until post-return.
 A WebAssembly engine trap can bypass Go unwinding. The host controls instance
 lifetime after such a trap.

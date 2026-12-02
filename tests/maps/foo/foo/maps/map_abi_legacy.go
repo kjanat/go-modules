@@ -283,6 +283,21 @@ type wasmimport_WideParams_params struct {
 	l      uint32
 }
 
+//go:wasmimport foo:foo/maps legacy-strings
+//go:noescape
+func wasmimport_LegacyStrings(x0 *string, x1 uint32, result *cm.List[string])
+
+// LegacyStrings represents the imported function "legacy-strings".
+//
+//	legacy-strings: func(x: list<string>) -> list<string>
+//
+//go:nosplit
+func LegacyStrings(x cm.List[string]) (result cm.List[string]) {
+	x0, x1 := cm.LowerList(x)
+	wasmimport_LegacyStrings((*string)(x0), (uint32)(x1), &result)
+	return
+}
+
 //go:wasmexport foo:foo/maps#named-roundtrip
 //export foo:foo/maps#named-roundtrip
 func wasmexport_NamedRoundtrip(x0 *cm.Tuple[string, uint32], x1 uint32) (result *Names) {
@@ -375,5 +390,14 @@ func wasmexport_VariantMap(x0 uint32, x1 uint64, x2 uint64, x3 uint64) (result *
 func wasmexport_WideParams(params *wasmexport_WideParams_params) (result0 uint32) {
 	result := Exports.WideParams(params.x, params.factor, params.offset, params.access, params.a, params.b, params.c, params.d, params.e, params.f, params.g, params.h, params.i, params.j, params.k, params.l)
 	result0 = (uint32)(result)
+	return
+}
+
+//go:wasmexport foo:foo/maps#legacy-strings
+//export foo:foo/maps#legacy-strings
+func wasmexport_LegacyStrings(x0 *string, x1 uint32) (result *cm.List[string]) {
+	x := cm.LiftList[cm.List[string]]((*string)(x0), (uint32)(x1))
+	result_ := Exports.LegacyStrings(x)
+	result = &result_
 	return
 }

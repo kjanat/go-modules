@@ -830,6 +830,35 @@ func WideParams(x Names, factor float32, offset int8, access Rights, a uint32, b
 	return
 }
 
+//go:nosplit
+func wasmimport_LegacyStrings_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_LegacyStrings_memory32(_cmArg0, _cmArg1, _cmArg2)
+}
+
+var memory32Layout___________________ = wasm32.Layout{Flat: 2, Fields: []wasm32.Field{{Offset: 0, Layout: &memory32Layout_}, {Offset: 4, Layout: &memory32Layout_}}}
+
+//go:wasmimport foo:foo/maps legacy-strings
+func wasmimport_LegacyStrings_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32)
+
+// LegacyStrings represents the imported function "legacy-strings".
+//
+//	legacy-strings: func(x: list<string>) -> list<string>
+func LegacyStrings(x cm.List[string]) (result cm.List[string]) {
+	_cmArena := new(wasm32.Arena)
+	var _cmFlat [2]uint64
+	_cmValue := _cmArena.Allocate(8, 4)
+	memory32Value________________________________Store(_cmArena, _cmValue, x)
+	memory32Layout___________________.Flatten(_cmValue, _cmFlat[0:2])
+	_cmResult := _cmArena.Allocate(8, 4)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_LegacyStrings_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
+	result = memory32Value________________________________Load(_cmResult + 0)
+	runtime.KeepAlive(_cmArena)
+	return
+}
+
 func memory32Value____________________________________Load(addr uint32) (v string) {
 	return string(wasm32.LoadString(addr))
 }
@@ -1477,4 +1506,24 @@ func wasmexport_WideParams_memory32(_cmArg0 uint32) uint32 {
 	return uint32(_cmResult[0])
 }
 
-func preserveLegacyExportInputs() { wasm32.PreserveLegacyExportInputs() }
+//go:wasmexport foo:foo/maps#legacy-strings
+func wasmexport_LegacyStrings_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
+	var x cm.List[string]
+	var result cm.List[string]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
+	_cmArena := new(wasm32.Arena)
+	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
+	_cmValue := _cmArena.Allocate(8, 4)
+	memory32Layout___________________.Unflatten(_cmValue, (_cmFlat)[0:2])
+	x = memory32Value___________________________________________________________________Load(_cmValue)
+	_cmInputs.Release()
+	result = Exports.LegacyStrings(x)
+	_cmResult := _cmArena.Allocate(8, 4)
+	memory32Value___________________________________________________________________Store(_cmArena, _cmResult+0, result)
+	_cmArena.RetainResult(_cmResult)
+	return _cmResult
+}
+
+//go:wasmexport cabi_post_foo:foo/maps#legacy-strings
+func wasmexport_LegacyStrings_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
