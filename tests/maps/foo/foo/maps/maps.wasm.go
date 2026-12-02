@@ -8,9 +8,22 @@ import (
 
 // This file contains wasmimport and wasmexport declarations for "foo:foo".
 
+//go:wasmimport foo:foo/maps legacy-string
+//go:noescape
+func wasmimport_LegacyString(x0 *uint8, x1 uint32)
+
 //go:wasmimport foo:foo/maps allocations-balanced
 //go:noescape
 func wasmimport_AllocationsBalanced() (result0 uint32)
+
+//go:wasmexport foo:foo/maps#legacy-string
+//export foo:foo/maps#legacy-string
+func wasmexport_LegacyString(x0 *uint8, x1 uint32) {
+	preserveLegacyExportInputs()
+	x := cm.LiftString[string]((*uint8)(x0), (uint32)(x1))
+	Exports.LegacyString(x)
+	return
+}
 
 //go:wasmexport foo:foo/maps#allocations-balanced
 //export foo:foo/maps#allocations-balanced

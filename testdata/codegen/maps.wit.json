@@ -201,6 +201,16 @@
           ],
           "result": "u32"
         },
+        "legacy-string": {
+          "name": "legacy-string",
+          "kind": "freestanding",
+          "params": [
+            {
+              "name": "x",
+              "type": "string"
+            }
+          ]
+        },
         "allocations-balanced": {
           "name": "allocations-balanced",
           "kind": "freestanding",

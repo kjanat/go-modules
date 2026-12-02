@@ -71,11 +71,14 @@ func memory32Value__Store(a *wasm32.Arena, addr uint32, v cm.Map[uint32, uint32]
 //go:wasmexport foo:foo/counts#tally
 func wasmexport_Tally_memory32(_cmArg0 uint32, _cmArg1 uint32) {
 	var x cm.Map[uint32, uint32]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout.Unflatten(_cmValue, (_cmFlat)[0:2])
 	x = memory32Value__Load(_cmValue)
+	_cmInputs.Release()
 	Exports.Tally(x)
 	runtime.KeepAlive(_cmArena)
 }

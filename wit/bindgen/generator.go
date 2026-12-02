@@ -97,7 +97,8 @@ type generator struct {
 	res   *wit.Resolve
 	world *wit.World // optional, can be nil
 
-	mapABIs map[*gen.Package]*wasm32Generator
+	mapABIs         map[*gen.Package]*wasm32Generator
+	worldUsesMapABI bool
 
 	// versioned is set to true if there are multiple versions of a WIT package in res,
 	// which affects the generated Go package paths.
@@ -281,6 +282,7 @@ func (g *generator) defineWorld(w *wit.World) error {
 	id.Extension = w.Name
 
 	g.moduleNames[w] = id.String()
+	g.worldUsesMapABI = worldUsesMapABI(w)
 
 	pkg, err := g.newPackage(w, nil, "")
 	if err != nil {
@@ -2121,6 +2123,10 @@ func (g *generator) defineExportedFunction(decl *funcDecl) error {
 
 	// Emit function body
 	wasmFile.WriteString(" {\n")
+	if g.worldUsesMapABI && !usesMap(decl.f) && exportUsesRealloc(decl.goFunc.params) {
+		function := g.preserveLegacyExportInputs(wasmFile.Package)
+		fmt.Fprintf(wasmFile, "%s()\n", function)
+	}
 
 	// Lift arguments
 	if compoundParams.typ == nil {

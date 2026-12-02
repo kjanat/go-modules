@@ -16,6 +16,10 @@ func AllocationSnapshotForTest() (inputs, results int, inputBytes, resultBytes u
 	for _, buf := range inputAllocations {
 		inputBytes += uint64(len(buf))
 	}
+	for _, buf := range exportInputs.buffers {
+		inputs++
+		inputBytes += uint64(len(buf))
+	}
 	procUnpin()
 	results = len(resultAllocations.arenas)
 	for _, arena := range resultAllocations.arenas {
@@ -136,4 +140,44 @@ func expectWirePanic(want string, f func()) {
 		}
 	}()
 	f()
+}
+
+// WatchExportBufferForTest allocates an input and observes when its Go root dies.
+func WatchExportBufferForTest(collect chan<- struct{}) uint32 {
+	addr := reallocExport(0, 0, 4, 96)
+	buf := exportInputs.buffers[addr]
+	runtime.SetFinalizer(&buf[0], func(*byte) { collect <- struct{}{} })
+	return addr
+}
+
+// CheckImportCleanupForTest simulates a panic halfway through lifting imported results.
+func CheckImportCleanupForTest() {
+	var outer Inputs
+	previous := outer.BeginImport()
+	defer EndImport(previous)
+	unrelated := reallocImport(0, 0, 4, 96)
+	Store(unrelated, uint32(42))
+
+	var inputs Inputs
+	expectWirePanic("canonical ABI sequence exceeds memory32", func() {
+		defer inputs.Release()
+		lowerImportForTest(&inputs)
+		for addr := range inputs.buffers {
+			LoadSequence(addr, 4, Load[uint32])
+		}
+	})
+	if len(inputs.buffers) != 0 || importInputs != &outer || len(outer.buffers) != 1 || Load[uint32](unrelated) != 42 {
+		panic("panicked import leaked inputs or disturbed its enclosing scope")
+	}
+	outer.Release()
+}
+
+//go:nosplit
+func lowerImportForTest(inputs *Inputs) {
+	defer EndImport(inputs.BeginImport())
+	for range 2 {
+		addr := reallocImport(0, 0, 4, 96)
+		Store(addr, uint32(math.MaxUint32))
+		Store(addr+4, uint32(2))
+	}
 }

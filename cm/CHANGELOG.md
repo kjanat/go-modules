@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Avoid lock contention in the standard Go map allocator and preserve bytes on startup reallocation.
+- Track canonical input buffers per call so Go panic unwinding releases even unvisited input.
 - Reject invalid variant tags and sequence spans that exceed memory32.
 
 ## [v0.5.0] - 2026-11-27

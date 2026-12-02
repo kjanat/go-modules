@@ -45,6 +45,57 @@ func Store[T any](addr uint32, value T) { *cm.U32ToPointer[T](addr) = value }
 // cabi_realloc never takes.
 var inputAllocations = make(map[uint32][]byte)
 
+// Inputs owns allocations supplied by the canonical ABI while lowering one
+// call into Go. Lift copies the data into Go values before releasing the batch.
+type Inputs struct {
+	buffers map[uint32][]byte
+}
+
+var exportInputs Inputs
+var importInputs *Inputs
+
+// TakeExportInputs transfers the pending export allocations to the wrapper
+// before it lifts any argument. The synchronous Canonical ABI lowers all of
+// this export's arguments before entering the wrapper.
+func TakeExportInputs() Inputs {
+	procPin()
+	inputs := exportInputs
+	exportInputs = Inputs{}
+	procUnpin()
+	return inputs
+}
+
+// PreserveLegacyExportInputs keeps roots for legacy bindings in a mixed
+// world. Those bindings can alias canonical storage in the lifted Go value.
+func PreserveLegacyExportInputs() {
+	inputs := TakeExportInputs()
+	procPin()
+	defer procUnpin()
+	for addr, buf := range inputs.buffers {
+		inputAllocations[addr] = buf
+	}
+}
+
+// BeginImport records allocations made while a synchronous core import
+// lowers its return values. Use it in a nosplit thunk around the raw import.
+//
+//go:nosplit
+func (i *Inputs) BeginImport() *Inputs {
+	previous := importInputs
+	importInputs = i
+	return previous
+}
+
+// EndImport restores any enclosing import's allocation scope.
+//
+//go:nosplit
+func EndImport(previous *Inputs) {
+	importInputs = previous
+}
+
+// Release drops the batch, including inputs the decoder has yet to visit.
+func (i *Inputs) Release() { i.buffers = nil }
+
 var resultAllocations = struct {
 	sync.Mutex
 	arenas map[uint32]*Arena
@@ -74,6 +125,31 @@ func realloc(addr, oldSize, align, size uint32) uint32 {
 	if !runtimeReady {
 		return reallocStartup(addr, oldSize, align, size)
 	}
+	return reallocInput(&inputAllocations, addr, oldSize, align, size)
+}
+
+//go:wasmexport cabi_export_realloc
+func reallocExport(addr, oldSize, align, size uint32) uint32 {
+	if !runtimeReady {
+		return reallocStartup(addr, oldSize, align, size)
+	}
+	return reallocInput(&exportInputs.buffers, addr, oldSize, align, size)
+}
+
+//go:wasmexport cabi_import_realloc
+//go:nosplit
+func reallocImport(addr, oldSize, align, size uint32) uint32 {
+	if !runtimeReady {
+		return reallocStartup(addr, oldSize, align, size)
+	}
+	if importInputs != nil {
+		return reallocInput(&importInputs.buffers, addr, oldSize, align, size)
+	}
+	return reallocInput(&inputAllocations, addr, oldSize, align, size)
+}
+
+//go:nosplit
+func reallocInput(buffers *map[uint32][]byte, addr, oldSize, align, size uint32) uint32 {
 	// The canonical ABI prohibits reentering the component while realloc
 	// runs. Prevent GC assistance and service clock reads in the adapter.
 	procPin()
@@ -81,13 +157,16 @@ func realloc(addr, oldSize, align, size uint32) uint32 {
 	setMonotonicClockPaused(true)
 	defer setMonotonicClockPaused(false)
 	if size == 0 {
-		delete(inputAllocations, addr)
+		delete(*buffers, addr)
 		return 0
 	}
 	buf, next := allocate(size, align)
 	copyReallocation(next, addr, min(oldSize, size))
-	delete(inputAllocations, addr)
-	inputAllocations[next] = buf
+	delete(*buffers, addr)
+	if *buffers == nil {
+		*buffers = make(map[uint32][]byte)
+	}
+	(*buffers)[next] = buf
 	return next
 }
 
@@ -119,6 +198,9 @@ func copyReallocation(next, addr, size uint32) {
 func ReleaseInput(addr uint32) {
 	procPin()
 	delete(inputAllocations, addr)
+	// Older generated bindings release inputs one at a time without taking
+	// the pending batch.
+	delete(exportInputs.buffers, addr)
 	procUnpin()
 }
 

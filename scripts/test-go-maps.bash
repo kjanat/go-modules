@@ -55,8 +55,8 @@ wasm-tools component new "$scratch/indirect.embedded.wasm" -o "$scratch/indirect
 wasm-tools compose "$scratch/indirect.wasm" -d "$scratch/provider.wasm" -o "$scratch/indirect-linked.wasm"
 check indirect-linked 'check()' 42
 
-# A canonical call that traps must be abandoned. The provider checks that
-# input ownership was already released before this intentional user panic.
+# Check that an uncaught Go panic still fails the component call. The linked
+# check above exercises recovery inside Go and verifies buffer reclamation.
 if wasmtime run -W component-model-map=y,timeout=30s --invoke 'anonymous-param({"key": 0})' \
 	"$scratch/provider.wasm" >"$scratch/trap.log" 2>&1; then
 	echo 'anonymous-param unexpectedly returned after a user trap' >&2

@@ -121,6 +121,12 @@ func (v Entry) String() string {
 	return _EntryStrings[v.Tag()]
 }
 
+//go:nosplit
+func wasmimport_NamedRoundtrip_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_NamedRoundtrip_memory32(_cmArg0, _cmArg1, _cmArg2)
+}
+
 func memory32Value_Load(addr uint32) (v string) {
 	return string(wasm32.LoadString(addr))
 }
@@ -163,10 +169,18 @@ func NamedRoundtrip(x Names) (result Names) {
 	memory32ValueStore(_cmArena, _cmValue, x)
 	memory32Layout.Flatten(_cmValue, _cmFlat[0:2])
 	_cmResult := _cmArena.Allocate(8, 4)
-	wasmimport_NamedRoundtrip_memory32(uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_NamedRoundtrip_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
 	result = memory32ValueLoad(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_SameRoundtrip_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_SameRoundtrip_memory32(_cmArg0, _cmArg1, _cmArg2)
 }
 
 func memory32Value___Load(addr uint32) (v Same) {
@@ -196,7 +210,9 @@ func SameRoundtrip(x Same) (result Same) {
 	memory32Value___Store(_cmArena, _cmValue, x)
 	memory32Layout__.Flatten(_cmValue, _cmFlat[0:2])
 	_cmResult := _cmArena.Allocate(8, 4)
-	wasmimport_SameRoundtrip_memory32(uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_SameRoundtrip_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
 	result = memory32Value___Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
@@ -240,6 +256,12 @@ func AnonymousParam(x cm.Map[string, uint64]) {
 	return
 }
 
+//go:nosplit
+func wasmimport_AnonymousRet_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_AnonymousRet_memory32(_cmArg0)
+}
+
 func memory32Value_______Load(addr uint32) (v rune) {
 	return wasm32.Load[rune](addr)
 }
@@ -275,10 +297,18 @@ func wasmimport_AnonymousRet_memory32(_cmArg0 uint32)
 func AnonymousRet() (result cm.Map[rune, bool]) {
 	_cmArena := new(wasm32.Arena)
 	_cmResult := _cmArena.Allocate(8, 4)
-	wasmimport_AnonymousRet_memory32(_cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_AnonymousRet_memory32_with_inputs(&_cmInputs, _cmResult)
 	result = memory32Value______Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_Nested_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_Nested_memory32(_cmArg0, _cmArg1, _cmArg2)
 }
 
 func memory32Value___________Load(addr uint32) (v uint8) {
@@ -353,10 +383,18 @@ func Nested(x cm.Map[string, cm.Map[uint8, float64]]) (result cm.Map[int64, Name
 	memory32Value_________Store(_cmArena, _cmValue, x)
 	memory32Layout____.Flatten(_cmValue, _cmFlat[0:2])
 	_cmResult := _cmArena.Allocate(8, 4)
-	wasmimport_Nested_memory32(uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_Nested_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint32(_cmFlat[1]), _cmResult)
 	result = memory32Value_____________Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_OptionMap_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32, _cmArg3 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_OptionMap_memory32(_cmArg0, _cmArg1, _cmArg2, _cmArg3)
 }
 
 func memory32Value________________Load(addr uint32) (v cm.Map[bool, string]) {
@@ -450,10 +488,18 @@ func OptionMap(x cm.Option[cm.Map[bool, string]]) (result cm.Option[cm.Map[uint1
 	memory32Value_______________Store(_cmArena, _cmValue, x)
 	memory32Layout_____.Flatten(_cmValue, _cmFlat[0:3])
 	_cmResult := _cmArena.Allocate(12, 4)
-	wasmimport_OptionMap_memory32(uint32(_cmFlat[0]), uint32(_cmFlat[1]), uint32(_cmFlat[2]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_OptionMap_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint32(_cmFlat[1]), uint32(_cmFlat[2]), _cmResult)
 	result = memory32Value_________________Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_ResultMap_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_ResultMap_memory32(_cmArg0)
 }
 
 func memory32Value_______________________Load(addr uint32) (v int16) {
@@ -524,10 +570,18 @@ func wasmimport_ResultMap_memory32(_cmArg0 uint32)
 func ResultMap() (result cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]) {
 	_cmArena := new(wasm32.Arena)
 	_cmResult := _cmArena.Allocate(12, 4)
-	wasmimport_ResultMap_memory32(_cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_ResultMap_memory32_with_inputs(&_cmInputs, _cmResult)
 	result = memory32Value_____________________Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_MixedResultRoundtrip_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint64, _cmArg2 uint64, _cmArg3 uint64, _cmArg4 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_MixedResultRoundtrip_memory32(_cmArg0, _cmArg1, _cmArg2, _cmArg3, _cmArg4)
 }
 
 func memory32Value___________________________Load(addr uint32) (v [3]uint64) {
@@ -581,10 +635,18 @@ func MixedResultRoundtrip(x MixedResult) (result MixedResult) {
 	memory32Value__________________________Store(_cmArena, _cmValue, x)
 	memory32Layout________.Flatten(_cmValue, _cmFlat[0:4])
 	_cmResult := _cmArena.Allocate(32, 8)
-	wasmimport_MixedResultRoundtrip_memory32(uint32(_cmFlat[0]), uint64(_cmFlat[1]), uint64(_cmFlat[2]), uint64(_cmFlat[3]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_MixedResultRoundtrip_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint64(_cmFlat[1]), uint64(_cmFlat[2]), uint64(_cmFlat[3]), _cmResult)
 	result = memory32Value__________________________Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_RecordMap_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32, _cmArg3 uint32, _cmArg4 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_RecordMap_memory32(_cmArg0, _cmArg1, _cmArg2, _cmArg3, _cmArg4)
 }
 
 func memory32Value_____________________________Load(addr uint32) (v cm.Map[string, string]) {
@@ -625,10 +687,18 @@ func RecordMap(x Config) (result Config) {
 	memory32Value____________________________Store(_cmArena, _cmValue, x)
 	memory32Layout____________.Flatten(_cmValue, _cmFlat[0:4])
 	_cmResult := _cmArena.Allocate(16, 4)
-	wasmimport_RecordMap_memory32(uint32(_cmFlat[0]), uint32(_cmFlat[1]), uint32(_cmFlat[2]), uint32(_cmFlat[3]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_RecordMap_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint32(_cmFlat[1]), uint32(_cmFlat[2]), uint32(_cmFlat[3]), _cmResult)
 	result = memory32Value____________________________Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
+}
+
+//go:nosplit
+func wasmimport_VariantMap_memory32_with_inputs(inputs *wasm32.Inputs, _cmArg0 uint32, _cmArg1 uint64, _cmArg2 uint64, _cmArg3 uint64, _cmArg4 uint32) {
+	defer wasm32.EndImport(inputs.BeginImport())
+	wasmimport_VariantMap_memory32(_cmArg0, _cmArg1, _cmArg2, _cmArg3, _cmArg4)
 }
 
 func memory32Value________________________________Load(addr uint32) (v cm.List[string]) {
@@ -717,7 +787,9 @@ func VariantMap(x Entry) (result Entry) {
 	memory32Value______________________________Store(_cmArena, _cmValue, x)
 	memory32Layout______________.Flatten(_cmValue, _cmFlat[0:4])
 	_cmResult := _cmArena.Allocate(32, 8)
-	wasmimport_VariantMap_memory32(uint32(_cmFlat[0]), uint64(_cmFlat[1]), uint64(_cmFlat[2]), uint64(_cmFlat[3]), _cmResult)
+	var _cmInputs wasm32.Inputs
+	defer _cmInputs.Release()
+	wasmimport_VariantMap_memory32_with_inputs(&_cmInputs, uint32(_cmFlat[0]), uint64(_cmFlat[1]), uint64(_cmFlat[2]), uint64(_cmFlat[3]), _cmResult)
 	result = memory32Value______________________________Load(_cmResult + 0)
 	runtime.KeepAlive(_cmArena)
 	return
@@ -788,11 +860,14 @@ func memory32Value___________________________________Store(a *wasm32.Arena, addr
 func wasmexport_NamedRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 	var x Names
 	var result Names
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout.Unflatten(_cmValue, (_cmFlat)[0:2])
 	x = memory32Value___________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.NamedRoundtrip(x)
 	_cmResult := _cmArena.Allocate(8, 4)
 	memory32Value___________________________________Store(_cmArena, _cmResult+0, result)
@@ -819,11 +894,14 @@ func memory32Value______________________________________Store(a *wasm32.Arena, a
 func wasmexport_SameRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 	var x Same
 	var result Same
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout__.Unflatten(_cmValue, (_cmFlat)[0:2])
 	x = memory32Value______________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.SameRoundtrip(x)
 	_cmResult := _cmArena.Allocate(8, 4)
 	memory32Value______________________________________Store(_cmArena, _cmResult+0, result)
@@ -856,11 +934,14 @@ func memory32Value_______________________________________Store(a *wasm32.Arena, 
 //go:wasmexport foo:foo/maps#anonymous-param
 func wasmexport_AnonymousParam_memory32(_cmArg0 uint32, _cmArg1 uint32) {
 	var x cm.Map[string, uint64]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout___.Unflatten(_cmValue, (_cmFlat)[0:2])
 	x = memory32Value_______________________________________Load(_cmValue)
+	_cmInputs.Release()
 	Exports.AnonymousParam(x)
 	runtime.KeepAlive(_cmArena)
 }
@@ -894,7 +975,10 @@ func memory32Value_________________________________________Store(a *wasm32.Arena
 //go:wasmexport foo:foo/maps#anonymous-ret
 func wasmexport_AnonymousRet_memory32() uint32 {
 	var result cm.Map[rune, bool]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
+	_cmInputs.Release()
 	result = Exports.AnonymousRet()
 	_cmResult := _cmArena.Allocate(8, 4)
 	memory32Value_________________________________________Store(_cmArena, _cmResult+0, result)
@@ -966,11 +1050,14 @@ func memory32Value________________________________________________Store(a *wasm3
 func wasmexport_Nested_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 	var x cm.Map[string, cm.Map[uint8, float64]]
 	var result cm.Map[int64, Names]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout____.Unflatten(_cmValue, (_cmFlat)[0:2])
 	x = memory32Value____________________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.Nested(x)
 	_cmResult := _cmArena.Allocate(8, 4)
 	memory32Value________________________________________________Store(_cmArena, _cmResult+0, result)
@@ -1059,11 +1146,14 @@ func memory32Value____________________________________________________Store(a *w
 func wasmexport_OptionMap_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32) uint32 {
 	var x cm.Option[cm.Map[bool, string]]
 	var result cm.Option[cm.Map[uint16, int8]]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2)}
 	_cmValue := _cmArena.Allocate(12, 4)
 	memory32Layout_____.Unflatten(_cmValue, (_cmFlat)[0:3])
 	x = memory32Value__________________________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.OptionMap(x)
 	_cmResult := _cmArena.Allocate(12, 4)
 	memory32Value____________________________________________________Store(_cmArena, _cmResult+0, result)
@@ -1136,7 +1226,10 @@ func memory32Value________________________________________________________Store(
 //go:wasmexport foo:foo/maps#result-map
 func wasmexport_ResultMap_memory32() uint32 {
 	var result cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
+	_cmInputs.Release()
 	result = Exports.ResultMap()
 	_cmResult := _cmArena.Allocate(12, 4)
 	memory32Value________________________________________________________Store(_cmArena, _cmResult+0, result)
@@ -1184,11 +1277,14 @@ func memory32Value_____________________________________________________________S
 func wasmexport_MixedResultRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint64, _cmArg2 uint64, _cmArg3 uint64) uint32 {
 	var x MixedResult
 	var result MixedResult
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2), uint64(_cmArg3)}
 	_cmValue := _cmArena.Allocate(32, 8)
 	memory32Layout________.Unflatten(_cmValue, (_cmFlat)[0:4])
 	x = memory32Value_____________________________________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.MixedResultRoundtrip(x)
 	_cmResult := _cmArena.Allocate(32, 8)
 	memory32Value_____________________________________________________________Store(_cmArena, _cmResult+0, result)
@@ -1225,11 +1321,14 @@ func memory32Value______________________________________________________________
 func wasmexport_RecordMap_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint32, _cmArg3 uint32) uint32 {
 	var x Config
 	var result Config
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2), uint64(_cmArg3)}
 	_cmValue := _cmArena.Allocate(16, 4)
 	memory32Layout____________.Unflatten(_cmValue, (_cmFlat)[0:4])
 	x = memory32Value_______________________________________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.RecordMap(x)
 	_cmResult := _cmArena.Allocate(16, 4)
 	memory32Value_______________________________________________________________Store(_cmArena, _cmResult+0, result)
@@ -1311,11 +1410,14 @@ func memory32Value______________________________________________________________
 func wasmexport_VariantMap_memory32(_cmArg0 uint32, _cmArg1 uint64, _cmArg2 uint64, _cmArg3 uint64) uint32 {
 	var x Entry
 	var result Entry
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2), uint64(_cmArg3)}
 	_cmValue := _cmArena.Allocate(32, 8)
 	memory32Layout______________.Unflatten(_cmValue, (_cmFlat)[0:4])
 	x = memory32Value_________________________________________________________________Load(_cmValue)
+	_cmInputs.Release()
 	result = Exports.VariantMap(x)
 	_cmResult := _cmArena.Allocate(32, 8)
 	memory32Value_________________________________________________________________Store(_cmArena, _cmResult+0, result)
@@ -1345,6 +1447,8 @@ func wasmexport_WideParams_memory32(_cmArg0 uint32) uint32 {
 	var k uint32
 	var l uint32
 	var result uint32
+	_cmInputs := wasm32.TakeExportInputs()
+	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	x = memory32Value___________________________________Load(_cmArg0 + 0)
 	factor = memory32Value____________________________________________________________________Load(_cmArg0 + 8)
@@ -1363,6 +1467,7 @@ func wasmexport_WideParams_memory32(_cmArg0 uint32) uint32 {
 	k = memory32Value_____________________________________Load(_cmArg0 + 56)
 	l = memory32Value_____________________________________Load(_cmArg0 + 60)
 	wasm32.ReleaseInput(_cmArg0)
+	_cmInputs.Release()
 	result = Exports.WideParams(x, factor, offset, access, a, b, c, d, e, f, g, h, i, j, k, l)
 	var _cmResult [1]uint64
 	_cmValue := _cmArena.Allocate(4, 4)
@@ -1371,3 +1476,5 @@ func wasmexport_WideParams_memory32(_cmArg0 uint32) uint32 {
 	runtime.KeepAlive(_cmArena)
 	return uint32(_cmResult[0])
 }
+
+func preserveLegacyExportInputs() { wasm32.PreserveLegacyExportInputs() }

@@ -90,11 +90,14 @@ result-table lock. Before the Go heap is ready, allocation uses a monotonic
 startup region. Resize preserves the old prefix and a zero-size request returns
 zero. Startup memory remains reserved until instance disposal.
 
-Wire helpers require valid Canonical ABI memory. Input buffers are released as
-they are decoded, and returned buffers stay live until the caller performs
-post-return. If decoding, guest code, or lowering traps, discard the component
-instance. A failed call can leave partially processed buffers rooted, and
-continuing to call into that instance is unsupported.
+Wire helpers require valid Canonical ABI memory. Generated standard Go map
+bindings use the `cabi_export_realloc` and `cabi_import_realloc` entry points
+to give each call its own incoming buffers. Regenerate the bindings for the
+whole component together when updating this runtime. A Go panic during lifting releases
+the entire batch, including values the decoder never visited. Result storage
+stays local until lowering succeeds, then remains live until post-return.
+A WebAssembly engine trap can bypass Go unwinding. The host controls instance
+lifetime after such a trap.
 
 ## Memory Safety and Garbage Collection
 

@@ -49,6 +49,17 @@ const (
 	RightsExecute
 )
 
+// LegacyString represents the imported function "legacy-string".
+//
+//	legacy-string: func(x: string)
+//
+//go:nosplit
+func LegacyString(x string) {
+	x0, x1 := cm.LowerString(x)
+	wasmimport_LegacyString((*uint8)(x0), (uint32)(x1))
+	return
+}
+
 // AllocationsBalanced represents the imported function "allocations-balanced".
 //
 //	allocations-balanced: func() -> bool

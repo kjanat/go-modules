@@ -9,6 +9,7 @@ The `github.com/kjanat/go-modules/cm` module lives in [`cm/`](cm/) and has its o
 ### Changed
 
 - Close the embedded wasm-tools runtime before decoding WIT output, and clean up failed or panicking initialization.
+- Scope canonical input ownership to each generated standard Go map call, including cleanup when lifting panics. Custom `--cm` runtimes for these bindings must provide the new `wasm32.Inputs` helpers.
 - Keep temporary wire buffers alive through the final read of direct results in generated standard Go map exports.
 - Emit record JSON tags only for exported Go fields.
 

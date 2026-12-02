@@ -19,6 +19,46 @@ func usesMap(f *wit.Function) bool {
 	return false
 }
 
+func worldUsesMapABI(world *wit.World) bool {
+	for f := range world.AllFunctions() {
+		if usesMap(f) {
+			return true
+		}
+	}
+	for _, iface := range world.AllInterfaces() {
+		for f := range iface.AllFunctions() {
+			if usesMap(f) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func exportUsesRealloc(params []param) bool {
+	for _, p := range params {
+		if wit.HasPointer(p.typ) {
+			return true
+		}
+	}
+	return flatCount(params) > wit.MaxFlatParams
+}
+
+func (g *generator) preserveLegacyExportInputs(pkg *gen.Package) string {
+	const name = "preserveLegacyExportInputs"
+	standard := g.mapABIFile(pkg, true)
+	if !standard.HasName(name) {
+		standard.DeclareName(name)
+		wire := standard.Import(g.opts.cmPackage + "/wasm32")
+		fmt.Fprintf(standard, "func %s() { %s.PreserveLegacyExportInputs() }\n", name, wire)
+		legacy := pkg.File("map_input_legacy.go")
+		legacy.GoBuild = "!wasip1 || !wasm || tinygo"
+		legacy.GeneratedBy = g.opts.generatedBy
+		fmt.Fprintf(legacy, "func %s() {}\n", name)
+	}
+	return name
+}
+
 func containsMap(t wit.Type) bool {
 	td, ok := t.(*wit.TypeDef)
 	if !ok {
@@ -147,7 +187,17 @@ func (w *wasm32Generator) define(decl *funcDecl) {
 	}
 	var body strings.Builder
 	if decl.dir == wit.Imported {
-		w.defineImport(decl, &body, rawName, rawTypes, rawResults, indirectParams, indirectResults)
+		callName := rawName
+		if indirectResults {
+			callName = w.file.DeclareName(rawName + "_with_inputs")
+			fmt.Fprintf(d, "//go:nosplit\nfunc %s(inputs *%s.Inputs", callName, w.wire)
+			for index, name := range rawArgs {
+				fmt.Fprintf(d, ", %s %s", name, rawTypes[index])
+			}
+			fmt.Fprintf(d, ") {\ndefer %s.EndImport(inputs.BeginImport())\n%s(%s)\n}\n\n",
+				w.wire, rawName, strings.Join(rawArgs, ", "))
+		}
+		w.defineImport(decl, &body, callName, rawTypes, rawResults, indirectParams, indirectResults)
 		fmt.Fprintf(d, "//go:wasmimport %s\n%s\n\n%s\n", decl.linkerName, signature.String(), body.String())
 		return
 	}
@@ -219,6 +269,11 @@ func (w *wasm32Generator) defineImport(decl *funcDecl, b *strings.Builder, raw s
 		fmt.Fprintf(b, "%s := %s.Allocate(%d, %d)\n", result, arena, size, align)
 		arg = append(arg, result)
 	}
+	if indirectResults {
+		inputs := f.scope.DeclareName("_cmInputs")
+		fmt.Fprintf(b, "var %s %s.Inputs\ndefer %s.Release()\n", inputs, w.wire, inputs)
+		arg = append([]string{"&" + inputs}, arg...)
+	}
 	call := raw + "(" + strings.Join(arg, ", ") + ")"
 	if len(rawResults) == 0 {
 		fmt.Fprintln(b, call)
@@ -239,6 +294,7 @@ func (w *wasm32Generator) defineExport(decl *funcDecl, b *strings.Builder, rawAr
 	for _, p := range append(append([]param(nil), f.params...), f.results...) {
 		fmt.Fprintf(b, "var %s %s\n", p.name, w.g.typeRep(w.file, p.dir, p.typ))
 	}
+	fmt.Fprintf(b, "_cmInputs := %s.TakeExportInputs()\ndefer _cmInputs.Release()\n", w.wire)
 	b.WriteString("_cmArena := new(" + w.wire + ".Arena)\n")
 	if indirectParams {
 		w.loadParams(b, rawArgs[0], f.params)
@@ -252,6 +308,7 @@ func (w *wasm32Generator) defineExport(decl *funcDecl, b *strings.Builder, rawAr
 			w.unflattenParams(b, f.scope, "_cmArena", "_cmFlat", f.params)
 		}
 	}
+	b.WriteString("_cmInputs.Release()\n")
 	fqName := w.file.GetName("Exports") + "." + f.name
 	if t := decl.f.Type(); t != nil {
 		scope := w.g.exportScopes[decl.owner]
