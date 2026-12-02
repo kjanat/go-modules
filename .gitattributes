@@ -1,2 +1,5 @@
 *.wit text eol=lf
 internal/wasmtools/embedded-release text eol=lf
+
+**/go.mod text eol=lf
+**/go.sum text eol=lf
