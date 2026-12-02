@@ -1,7 +1,7 @@
 // Package the registry CLI as a WASI guest for go:embed.
 use std::{
     env, fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::{Command, Stdio},
 };
 
@@ -18,7 +18,6 @@ fn main() {
         "Cargo.toml",
         "rust-toolchain.toml",
         "build.rs",
-        "patches",
     ] {
         println!("cargo:rerun-if-changed={input}");
     }
@@ -26,25 +25,7 @@ fn main() {
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     // A separate target directory avoids locking the host Cargo invocation.
     let cargo = env::var_os("CARGO").unwrap();
-    let metadata = Command::new(&cargo)
-        .args([
-            "metadata",
-            "--locked",
-            "--format-version=1",
-            "--filter-platform",
-            target,
-        ])
-        .output()
-        .expect("read Cargo metadata");
-    assert!(
-        metadata.status.success(),
-        "{}",
-        String::from_utf8_lossy(&metadata.stderr)
-    );
-    let graph: serde_json::Value = serde_json::from_slice(&metadata.stdout).unwrap();
-    let packages = graph["packages"].as_array().unwrap();
-    let mut build = Command::new(cargo);
-    build
+    run(Command::new(cargo)
         .args([
             "build",
             "--locked",
@@ -55,31 +36,7 @@ fn main() {
             "wasm-tools",
         ])
         .env("CARGO_ENCODED_RUSTFLAGS", "")
-        .env("CARGO_TARGET_DIR", out.join("guest"));
-    for pkg in packages.iter().filter(|p| p["name"] == "wit-parser") {
-        let version = pkg["version"].as_str().unwrap();
-        let patch = PathBuf::from(format!("patches/wit-parser-{version}.patch"));
-        let src = Path::new(pkg["manifest_path"].as_str().unwrap())
-            .parent()
-            .unwrap();
-        if !patch.exists() {
-            continue;
-        }
-        // Cargo hashes a path dependency by its workspace-relative path.
-        let local = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("wit-parser-{version}"));
-        if local.exists() {
-            fs::remove_dir_all(&local).unwrap();
-        }
-        run(Command::new("cp").arg("-R").arg(src).arg(&local));
-        run(Command::new("chmod").args(["-R", "u+w"]).arg(&local));
-        run(Command::new("patch")
-            .args(["--fuzz=0", "-p1", "-i"])
-            .arg(fs::canonicalize(patch).unwrap())
-            .current_dir(&local));
-        let paths = serde_json::json!([local]);
-        build.args(["--config", &format!("paths={paths}")]);
-    }
-    run(&mut build);
+        .env("CARGO_TARGET_DIR", out.join("guest")));
     let product = out
         .join("guest")
         .join(target)
