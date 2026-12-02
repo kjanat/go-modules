@@ -2,16 +2,13 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+The `github.com/kjanat/go-modules/cm` module lives in [`cm/`](cm/) and has its own [changelog](cm/CHANGELOG.md).
+
 ## [Unreleased]
-
-### Added
-
-- Add `cm.MapOK`, `cm.MapErr`, and `cm.MapResultPointer` for portable construction and generic handling of map-bearing results.
 
 ### Changed
 
 - Close the embedded wasm-tools runtime before decoding WIT output, and clean up failed or panicking initialization.
-- Avoid lock contention in the standard Go map allocator, preserve bytes on startup reallocation, and reject invalid variant tags and sequence spans that exceed memory32.
 - Keep temporary wire buffers alive through the final read of direct results in generated standard Go map exports.
 - Emit record JSON tags only for exported Go fields.
 
