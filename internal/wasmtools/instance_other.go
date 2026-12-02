@@ -71,10 +71,10 @@ func newRuntime(ctx context.Context) wazero.Runtime {
 	return wazero.NewRuntimeWithConfig(ctx, c)
 }
 
-// newInstance takes ownership of r, including on initialization failure.
-func newInstance(ctx context.Context, r wazero.Runtime, binary func() ([]byte, error)) (_ *Instance, err error) {
+// newInstance owns r until it returns an instance, including if initialization panics.
+func newInstance(ctx context.Context, r wazero.Runtime, binary func() ([]byte, error)) (instance *Instance, err error) {
 	defer func() {
-		if err != nil {
+		if instance == nil {
 			if closeErr := r.Close(context.WithoutCancel(ctx)); closeErr != nil {
 				err = errors.Join(err, fmt.Errorf("closing wasm-tools runtime: %w", closeErr))
 			}

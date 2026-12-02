@@ -2,6 +2,18 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+The `github.com/kjanat/go-modules/cm` module lives in [`cm/`](cm/) and has its own [changelog](cm/CHANGELOG.md).
+
+## [Unreleased]
+
+### Changed
+
+- Close the embedded wasm-tools runtime before decoding WIT output, and clean up failed or panicking initialization.
+- Copy and release memory-backed arguments for non-map exports in worlds with map bindings.
+- Scope canonical input ownership to each generated standard Go map call, including cleanup when lifting panics. Custom `--cm` runtimes for these bindings must provide the new `wasm32.Inputs` helpers.
+- Keep temporary wire buffers alive through the final read of direct results in generated standard Go map exports.
+- Emit record JSON tags only for exported Go fields.
+
 ## [v0.12.0] - 2026-11-27
 
 ### Added
@@ -348,6 +360,7 @@ Initial version, supporting [TinyGo](https://tinygo.org/) + [WASI](https://wasi.
 - Because Go does not have a native tagged union type, pointers represented in `variant` and `result` types may not be visible to the garbage collector and may be freed while still in use.
 - Support for mainline [Go](https://go.dev/).
 
+[Unreleased]: https://github.com/kjanat/go-modules/compare/v0.12.0...HEAD
 [v0.12.0]: https://github.com/kjanat/go-modules/compare/v0.11.1...v0.12.0
 [v0.11.1]: https://github.com/kjanat/go-modules/compare/v0.11.0...v0.11.1
 [v0.11.0]: https://github.com/kjanat/go-modules/compare/v0.10.0...v0.11.0

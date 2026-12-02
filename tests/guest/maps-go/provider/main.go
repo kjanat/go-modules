@@ -1,15 +1,32 @@
-//go:build wasip1 && wasm && !tinygo
+//go:build wasip1 && wasm && !tinygo && wasm32test
 
 package main
 
 import (
 	"runtime"
+	"sync"
 
 	"github.com/kjanat/go-modules/cm"
+	"github.com/kjanat/go-modules/cm/wasm32"
 	"tests/maps/foo/foo/maps"
 )
 
 func init() {
+	checkRecovery := sync.OnceFunc(maps.CheckPanickedExportForTest)
+	maps.Exports.AllocationsBalanced = func() bool {
+		checkRecovery()
+		return allocationsBalanced()
+	}
+	maps.Exports.LegacyStrings = func(x cm.List[string]) cm.List[string] { return x }
+	maps.Exports.WideParams = func(x maps.Names, factor float32, offset int8, access maps.Rights,
+		a, b, c, d, e, f, g, h, i, j, k, l uint32) uint32 {
+		if value, ok := x.Get("x"); !ok || value != 11 || factor != 1.5 || offset != -7 ||
+			access != maps.RightsRead|maps.RightsExecute ||
+			[12]uint32{a, b, c, d, e, f, g, h, i, j, k, l} != [12]uint32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12} {
+			panic("incorrect indirect arguments")
+		}
+		return 42
+	}
 	maps.Exports.NamedRoundtrip = func(x maps.Names) maps.Names {
 		n, ok := x.Get("x")
 		if !ok {
@@ -51,8 +68,11 @@ func init() {
 	maps.Exports.SameRoundtrip = func(x maps.Same) maps.Same { return x }
 	maps.Exports.AnonymousRet = func() cm.Map[rune, bool] { return cm.ToMap(map[rune]bool{'z': true}) }
 	maps.Exports.AnonymousParam = func(x cm.Map[string, uint64]) {
+		if !allocationsBalanced() {
+			panic("decoded input still rooted on entry to user code")
+		}
 		if v, _ := x.Get("key"); v != 100 {
-			panic(v)
+			panic("intentional user trap after input reclamation")
 		}
 	}
 }
@@ -79,3 +99,8 @@ func assertLiveMap[T any, K comparable, V any](x T, m cm.Map[K, V]) {
 }
 
 func main() {}
+
+func allocationsBalanced() bool {
+	in, out, inBytes, outBytes := wasm32.AllocationSnapshotForTest()
+	return in == 0 && out == 0 && inBytes == 0 && outBytes == 0
+}

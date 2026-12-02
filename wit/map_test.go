@@ -39,3 +39,14 @@ func TestMalformedMapJSON(t *testing.T) {
 		})
 	}
 }
+
+func TestNestedMapBorrowsResource(t *testing.T) {
+	resource := &TypeDef{Kind: &Resource{}}
+	borrow := &TypeDef{Kind: &Borrow{Type: resource}}
+	table := &TypeDef{Kind: &Map{Key: U32{}, Value: borrow}}
+	record := &TypeDef{Kind: &Record{Fields: []Field{{Name: "table", Type: table}}}}
+	result := &Result{OK: record}
+	if !HasBorrow(result) || !HasResource(result) || !DependsOn(result, resource) {
+		t.Fatal("nested map lost borrowed resource information")
+	}
+}

@@ -58,6 +58,7 @@ jobs:
           - windows-latest
         task:
           - test:go
+          - test:go:standalone
           - test:go:race
           - test:go:wasip1
           - test:tinygo

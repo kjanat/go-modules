@@ -4,7 +4,12 @@ This project welcomes contributions for bug fixes, documentation updates, and ne
 
 ## Development
 
-Developing and testing this package requires an up-to-date installation of [Go](https://go.dev), [TinyGo](https://tinygo.org), [Wasmtime](https://wasmtime.dev), and [wasm-tools](https://crates.io/crates/wasm-tools).
+Developing and testing this package requires [Go](https://go.dev), [TinyGo](https://tinygo.org), [Wasmtime](https://wasmtime.dev), and [wasm-tools](https://crates.io/crates/wasm-tools). Use the versions in `mise.toml` and `go.work`.
+
+`mise run golden` uses the upstream `wasm-tools` CLI installed by mise, currently
+1.263.0. The WIT round-trip test checks those fixtures with the embedded kjanat
+build recorded in `internal/wasmtools/embedded-release`. That build includes a
+parser-limit patch.
 
 ## Testing
 

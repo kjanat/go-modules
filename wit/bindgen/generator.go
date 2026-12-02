@@ -97,7 +97,8 @@ type generator struct {
 	res   *wit.Resolve
 	world *wit.World // optional, can be nil
 
-	mapABIs map[*gen.Package]*wasm32Generator
+	mapABIs         map[*gen.Package]*wasm32Generator
+	worldUsesMapABI bool
 
 	// versioned is set to true if there are multiple versions of a WIT package in res,
 	// which affects the generated Go package paths.
@@ -281,6 +282,7 @@ func (g *generator) defineWorld(w *wit.World) error {
 	id.Extension = w.Name
 
 	g.moduleNames[w] = id.String()
+	g.worldUsesMapABI = worldUsesMapABI(w)
 
 	pkg, err := g.newPackage(w, nil, "")
 	if err != nil {
@@ -779,7 +781,11 @@ func (g *generator) recordRep(file *gen.File, dir wit.Direction, r *wit.Record, 
 			b.WriteRune('\n')
 		}
 		b.WriteString(formatDocComments(f.Docs.Contents, false))
-		stringio.Write(&b, fieldName(f.Name, exported), " ", g.typeRep(file, dir, f.Type), " `json:\"", f.Name, "\"`\n")
+		stringio.Write(&b, fieldName(f.Name, exported), " ", g.typeRep(file, dir, f.Type))
+		if exported {
+			stringio.Write(&b, " `json:\"", f.Name, "\"`")
+		}
+		b.WriteByte('\n')
 	}
 	b.WriteRune('}')
 	return b.String()
@@ -1730,7 +1736,7 @@ func (g *generator) goParams(scope gen.Scope, dir wit.Direction, params []wit.Pa
 func (g *generator) declareFunction(owner wit.TypeOwner, dir wit.Direction, f *wit.Function) (*funcDecl, error) {
 	file := g.fileFor(owner)
 	var wasmFile *gen.File
-	mapABI := usesMap(f)
+	mapABI := g.usesManagedWasmABI(dir, f)
 	if mapABI {
 		wasmFile = g.mapABIFile(file.Package, false)
 	} else {
@@ -1880,8 +1886,8 @@ func (g *generator) defineImportedFunction(decl *funcDecl) error {
 	if !g.define(dir, decl.f) {
 		return nil
 	}
-	if usesMap(decl.f) {
-		g.defineStandardMapFunction(decl)
+	if g.usesManagedWasmABI(dir, decl.f) {
+		g.defineStandardWasmFunction(decl)
 	}
 
 	file := decl.goFunc.file
@@ -2063,8 +2069,8 @@ func (g *generator) defineExportedFunction(decl *funcDecl) error {
 	if !g.define(dir, decl.f) {
 		return nil
 	}
-	if usesMap(decl.f) {
-		g.defineStandardMapFunction(decl)
+	if g.usesManagedWasmABI(dir, decl.f) {
+		g.defineStandardWasmFunction(decl)
 	}
 	file := decl.goFunc.file
 	scope := g.exportScopes[decl.owner]

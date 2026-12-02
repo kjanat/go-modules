@@ -5,6 +5,19 @@ fmt                         = { run = "kprint fmt", alias = ["f", "format"] }
 "fmt:check"                 = { run = "kprint check", description = "List files kprint would reformat" }
 vet                         = { run = "go vet ./... ./cm/... ./tests/...", description = "Vet every module" }
 "test:go"                   = { run = "go test ./... ./cm/...", description = "Test the root and cm modules" }
+"test:go:standalone"        = {
+  run         = [
+    "go mod tidy -diff",
+    "go mod verify",
+    # The generated fixture type-checker imports the in-tree cm module.
+    "go test -skip=TestGenerateTestdata ./...",
+    "go -C cm mod tidy -diff",
+    "go -C cm mod verify",
+    "go -C cm test ./..."
+  ],
+  env         = { GOWORK = "off" },
+  description = "Verify and test the published modules without workspace overrides"
+}
 "test:go:race"              = { run = "go test -race -short ./... ./cm/...", description = "Run the short tests with the race detector" }
 "test:tinygo"               = { run = "tinygo test ./... ./cm/...", description = "Test the root and cm modules with TinyGo" }
 "test:go:wasip1"            = {
@@ -56,6 +69,7 @@ vet                         = { run = "go vet ./... ./cm/... ./tests/...", descr
   alias       = ["test", "t"],
   run         = [
     { task = "test:go" },
+    { task = "test:go:standalone" },
     { task = "test:go:race" },
     { task = "test:go:wasip1" },
     { task = "test:tinygo" },

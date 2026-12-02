@@ -15,10 +15,16 @@ interface api {
 	type table = map<string, u32>;
 	echo: func(input: table) -> table;
 	pairs: func(input: option<map<string, string>>);
+	count: func(input: table) -> u32;
+}
+interface text {
+	roundtrip: func(input: list<string>) -> list<string>;
 }
 world example {
 	import api;
 	export api;
+	import text;
+	export text;
 }
 `
 	res, err := wit.DecodeWIT(strings.NewReader(src))
@@ -41,6 +47,10 @@ world example {
 	}
 	generated := b.String()
 	for _, want := range []string{
+		"runtime.KeepAlive(_cmArena)\n\treturn uint32(_cmResult[0])",
+		"//go:wasmexport test:maps/text#roundtrip\nfunc wasmexport_Roundtrip_memory32",
+		"//go:wasmexport cabi_post_test:maps/text#roundtrip",
+		"//go:wasmimport test:maps/text roundtrip\nfunc wasmimport_Roundtrip_memory32",
 		`"github.com/kjanat/go-modules/cm"`,
 		"type Table cm.Map[string, uint32]",
 		"func Echo(input Table) (result Table)",
@@ -72,4 +82,43 @@ world example {
 		}
 	}
 	t.Fatal("no standard Go map binding was generated")
+}
+
+func TestScalarAliasWithUnusedMap(t *testing.T) {
+	const src = `package test:features;
+interface types {
+	type scalar = u32;
+	type table = map<string, u32>;
+}
+interface api {
+	use types.{scalar};
+	echo: func(v: scalar) -> scalar;
+	echo-text: func(v: string) -> string;
+}
+world simple { export api; }
+`
+	res, err := wit.DecodeWIT(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs, err := Go(res, World("simple"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var echo bool
+	for _, pkg := range pkgs {
+		if pkg.Files["map_abi_wasip1.go"] != nil {
+			t.Fatal("unused map selected the standard Go map ABI")
+		}
+		for _, file := range pkg.Files {
+			src, err := file.Bytes()
+			if err != nil {
+				t.Fatal(err)
+			}
+			echo = echo || strings.Contains(string(src), "Echo func(")
+		}
+	}
+	if !echo {
+		t.Fatal("scalar callback missing from generated bindings")
+	}
 }

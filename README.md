@@ -64,7 +64,13 @@ wasm-tools component wit -j --all-features example.wit > example.wit.json
 
 Generated bindings use `cm.Map` for map parameters and results, including maps in records, variants, and other maps. Standard Go bindings convert between Go values and the 32-bit Canonical ABI at the component boundary. TinyGo uses its native 32-bit Wasm layout.
 
-Use the generated case constructors for variants. For results containing maps, initialize the generated result with `SetOK` or `SetErr`. Standard Go stores these cases in typed fields so the garbage collector can trace maps in the active case.
+Use the generated case constructors for variants. For results containing maps,
+use `cm.MapOK[ResultType](value)`, `cm.MapErr[ResultType](value)`, or call
+`SetOK` or `SetErr` on an existing result. Generic helpers can constrain a
+pointer with `cm.MapResultPointer`. Standard Go on `wasip1` uses typed fields
+so the garbage collector can trace maps in the active case. This representation
+has a different Go layout and does not satisfy the shape-based `cm.AnyResult`
+constraint used by `cm.OK` and `cm.Err`.
 
 To build the core module for a standard Go component, use reactor mode and allow access to the runtime allocator during WASI initialization:
 
@@ -72,7 +78,28 @@ To build the core module for a standard Go component, use reactor mode and allow
 GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -ldflags=-checklinkname=0 -o guest.wasm .
 ```
 
-When wrapping the module with `wasm-tools component new`, use a WASI Preview 1 reactor adapter that exports `adapter_monotonic_clock_set_paused`, such as the one distributed with Wasmtime 51. Enable component map support when running it with Wasmtime. Run `mise run test:maps:go` to build and exercise both standard Go map imports and exports.
+The standard Go map ABI uses private Go runtime hooks. The integration suite
+uses Go 1.27.4 and the WASI Preview 1 reactor adapter from Wasmtime 51. The
+adapter must export `adapter_monotonic_clock_set_paused`. Enable component map
+support in Wasmtime and run `mise run test:maps:go` when changing the Go toolchain
+or adapter.
+
+The allocator assumes a single Wasm thread and no component reentry during
+`cabi_realloc`. It pins input bookkeeping to that thread and never acquires the
+result-table lock. Before the Go heap is ready, allocation uses a monotonic
+startup region. Resize preserves the old prefix and a zero-size request returns
+zero. Startup memory remains reserved until instance disposal.
+
+Wire helpers require valid Canonical ABI memory. Generated standard Go map
+bindings use the `cabi_export_realloc` and `cabi_import_realloc` entry points
+to give each call its own incoming buffers. Regenerate the bindings for the
+whole component together when updating this runtime. Exports in that component
+copy their memory-backed arguments into Go storage, so callbacks can keep the
+lifted values after the call. A Go panic during lifting releases the entire
+batch, including values the decoder never visited. Result storage
+stays local until lowering succeeds, then remains live until post-return.
+A WebAssembly engine trap can bypass Go unwinding. The host controls instance
+lifetime after such a trap.
 
 ## Memory Safety and Garbage Collection
 
