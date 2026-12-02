@@ -34,7 +34,21 @@ func TestRunInterruptsActiveGuest(t *testing.T) {
 		t.Run(want.Error(), func(t *testing.T) {
 			base := t.Context()
 			r := newRuntime(base)
-			defer r.Close(context.WithoutCancel(base))
+			closed := make(chan struct{})
+			closeRuntime := sync.OnceFunc(func() {
+				go func() {
+					defer close(closed)
+					_ = r.Close(context.Background())
+				}()
+			})
+			t.Cleanup(func() {
+				closeRuntime()
+				select {
+				case <-closed:
+				case <-time.After(time.Second):
+					t.Error("runtime did not close during cleanup")
+				}
+			})
 			entered := make(chan struct{})
 			signal := sync.OnceFunc(func() { close(entered) })
 			var stop atomic.Bool
@@ -67,7 +81,16 @@ func TestRunInterruptsActiveGuest(t *testing.T) {
 				defer close(done)
 				runErr = instance.Run(ctx, nil, nil, nil, nil)
 			}()
-			defer func() { stop.Store(true); <-done }()
+			defer func() {
+				stop.Store(true)
+				cancel()
+				closeRuntime()
+				select {
+				case <-done:
+				case <-time.After(time.Second):
+					t.Error("guest did not stop during cleanup")
+				}
+			}()
 			guard := time.NewTimer(5 * time.Second)
 			defer guard.Stop()
 			select {
@@ -125,5 +148,30 @@ func TestNewClosesRuntimeOnFailure(t *testing.T) {
 	}
 	if wasi == nil || !wasi.IsClosed() || r.ctx == nil || r.ctx.Done() != nil || r.ctx.Value(key{}) != "request" {
 		t.Fatal("constructor did not close its WASI module with the detached request context")
+	}
+}
+
+func TestNewClosesRuntimeOnPanic(t *testing.T) {
+	type key struct{}
+	ctx, cancel := context.WithCancel(context.WithValue(t.Context(), key{}, "request"))
+	defer cancel()
+	r := &closeRecorder{Runtime: newRuntime(ctx)}
+	defer r.Runtime.Close(context.Background())
+	var wasi api.Module
+	panicValue := errors.New("loader panic")
+	func() {
+		defer func() {
+			if got := recover(); got != panicValue {
+				t.Fatalf("constructor panic = %v, want %v", got, panicValue)
+			}
+		}()
+		_, _ = newInstance(ctx, r, func() ([]byte, error) {
+			wasi = r.Module(wasi_snapshot_preview1.ModuleName)
+			cancel()
+			panic(panicValue)
+		})
+	}()
+	if wasi == nil || !wasi.IsClosed() || r.ctx == nil || r.ctx.Done() != nil || r.ctx.Value(key{}) != "request" {
+		t.Fatal("constructor did not close WASI after a loader panic")
 	}
 }

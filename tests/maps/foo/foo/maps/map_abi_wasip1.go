@@ -16,11 +16,17 @@ import (
 //		empty,
 //		tags(map<u32, list<string>>),
 //		wide(tuple<u64, u64, u64>),
+//		real(f32),
+//		delta(s8),
+//		access(rights),
 //	}
 type Entry struct {
 	tag   uint8
 	case1 cm.Map[uint32, cm.List[string]]
 	case2 [3]uint64
+	case3 float32
+	case4 int8
+	case5 Rights
 }
 
 // Tag returns the variant's discriminant.
@@ -62,10 +68,52 @@ func (self *Entry) Wide() *[3]uint64 {
 	return &self.case2
 }
 
-var _EntryStrings = [3]string{
+// EntryReal returns a [Entry] of case "real".
+func EntryReal(data float32) Entry {
+	return Entry{tag: 3, case3: data}
+}
+
+// Real returns a non-nil *[float32] if [Entry] represents the variant case "real".
+func (self *Entry) Real() *float32 {
+	if self.tag != 3 {
+		return nil
+	}
+	return &self.case3
+}
+
+// EntryDelta returns a [Entry] of case "delta".
+func EntryDelta(data int8) Entry {
+	return Entry{tag: 4, case4: data}
+}
+
+// Delta returns a non-nil *[int8] if [Entry] represents the variant case "delta".
+func (self *Entry) Delta() *int8 {
+	if self.tag != 4 {
+		return nil
+	}
+	return &self.case4
+}
+
+// EntryAccess returns a [Entry] of case "access".
+func EntryAccess(data Rights) Entry {
+	return Entry{tag: 5, case5: data}
+}
+
+// Access returns a non-nil *[Rights] if [Entry] represents the variant case "access".
+func (self *Entry) Access() *Rights {
+	if self.tag != 5 {
+		return nil
+	}
+	return &self.case5
+}
+
+var _EntryStrings = [6]string{
 	"empty",
 	"tags",
 	"wide",
+	"real",
+	"delta",
+	"access",
 }
 
 // String implements [fmt.Stringer], returning the variant case name of v.
@@ -602,6 +650,20 @@ func memory32Value_______________________________Store(a *wasm32.Arena, addr uin
 	})
 }
 
+func memory32Value_________________________________Load(addr uint32) (v float32) {
+	return wasm32.Load[float32](addr)
+}
+func memory32Value_________________________________Store(a *wasm32.Arena, addr uint32, v float32) {
+	wasm32.Store(addr, v)
+}
+
+func memory32Value__________________________________Load(addr uint32) (v Rights) {
+	return wasm32.Load[Rights](addr)
+}
+func memory32Value__________________________________Store(a *wasm32.Arena, addr uint32, v Rights) {
+	wasm32.Store(addr, v)
+}
+
 func memory32Value______________________________Load(addr uint32) (v Entry) {
 	switch wasm32.Load[uint8](addr) {
 	case 0:
@@ -610,6 +672,12 @@ func memory32Value______________________________Load(addr uint32) (v Entry) {
 		return EntryTags(memory32Value_______________________________Load(addr + 8))
 	case 2:
 		return EntryWide(memory32Value___________________________Load(addr + 8))
+	case 3:
+		return EntryReal(memory32Value_________________________________Load(addr + 8))
+	case 4:
+		return EntryDelta(memory32Value____________________Load(addr + 8))
+	case 5:
+		return EntryAccess(memory32Value__________________________________Load(addr + 8))
 	}
 	panic("invalid canonical variant tag")
 }
@@ -621,11 +689,20 @@ func memory32Value______________________________Store(a *wasm32.Arena, addr uint
 		memory32Value_______________________________Store(a, addr+8, *v.Tags())
 	case 2:
 		memory32Value___________________________Store(a, addr+8, *v.Wide())
+	case 3:
+		memory32Value_________________________________Store(a, addr+8, *v.Real())
+	case 4:
+		memory32Value____________________Store(a, addr+8, *v.Delta())
+	case 5:
+		memory32Value__________________________________Store(a, addr+8, *v.Access())
 	}
 }
 
 var memory32Layout_______________ = wasm32.Layout{Flat: 2, Fields: []wasm32.Field{{Offset: 0, Layout: &memory32Layout_}, {Offset: 4, Layout: &memory32Layout_}}}
-var memory32Layout______________ = wasm32.Layout{Flat: 4, Fields: []wasm32.Field{{Offset: 0, Layout: &memory32Layout______}}, Cases: []wasm32.Field{{}, {Offset: 8, Layout: &memory32Layout_______________}, {Offset: 8, Layout: &memory32Layout_________}}}
+var memory32Layout________________ = wasm32.Layout{Flat: 1, Scalar: 4}
+var memory32Layout_________________ = wasm32.Layout{Flat: 1, Scalar: wasm32.Signed | 1}
+var memory32Layout__________________ = wasm32.Layout{Flat: 1, Scalar: 1}
+var memory32Layout______________ = wasm32.Layout{Flat: 4, Fields: []wasm32.Field{{Offset: 0, Layout: &memory32Layout______}}, Cases: []wasm32.Field{{}, {Offset: 8, Layout: &memory32Layout_______________}, {Offset: 8, Layout: &memory32Layout_________}, {Offset: 8, Layout: &memory32Layout________________}, {Offset: 8, Layout: &memory32Layout_________________}, {Offset: 8, Layout: &memory32Layout__________________}}}
 
 //go:wasmimport foo:foo/maps variant-map
 func wasmimport_VariantMap_memory32(_cmArg0 uint32, _cmArg1 uint64, _cmArg2 uint64, _cmArg3 uint64, _cmArg4 uint32)
@@ -646,29 +723,64 @@ func VariantMap(x Entry) (result Entry) {
 	return
 }
 
-func memory32Value__________________________________Load(addr uint32) (v string) {
+//go:wasmimport foo:foo/maps wide-params
+func wasmimport_WideParams_memory32(_cmArg0 uint32) uint32
+
+// WideParams represents the imported function "wide-params".
+//
+//	wide-params: func(x: names, factor: f32, offset: s8, access: rights, a: u32, b:
+//	u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32, i: u32, j: u32, k: u32, l:
+//	u32) -> u32
+func WideParams(x Names, factor float32, offset int8, access Rights, a uint32, b uint32, c uint32, d uint32, e uint32, f uint32, g uint32, h uint32, i uint32, j uint32, k uint32, l uint32) (result uint32) {
+	_cmArena := new(wasm32.Arena)
+	_cmArgs := _cmArena.Allocate(64, 4)
+	memory32ValueStore(_cmArena, _cmArgs+0, x)
+	memory32Value_________________________________Store(_cmArena, _cmArgs+8, factor)
+	memory32Value____________________Store(_cmArena, _cmArgs+12, offset)
+	memory32Value__________________________________Store(_cmArena, _cmArgs+13, access)
+	memory32Value__Store(_cmArena, _cmArgs+16, a)
+	memory32Value__Store(_cmArena, _cmArgs+20, b)
+	memory32Value__Store(_cmArena, _cmArgs+24, c)
+	memory32Value__Store(_cmArena, _cmArgs+28, d)
+	memory32Value__Store(_cmArena, _cmArgs+32, e)
+	memory32Value__Store(_cmArena, _cmArgs+36, f)
+	memory32Value__Store(_cmArena, _cmArgs+40, g)
+	memory32Value__Store(_cmArena, _cmArgs+44, h)
+	memory32Value__Store(_cmArena, _cmArgs+48, i)
+	memory32Value__Store(_cmArena, _cmArgs+52, j)
+	memory32Value__Store(_cmArena, _cmArgs+56, k)
+	memory32Value__Store(_cmArena, _cmArgs+60, l)
+	_cmResult := wasmimport_WideParams_memory32(_cmArgs)
+	_cmValue := _cmArena.Allocate(4, 4)
+	memory32Layout_.Unflatten(_cmValue, ([]uint64{uint64(_cmResult)})[0:1])
+	result = memory32Value__Load(_cmValue)
+	runtime.KeepAlive(_cmArena)
+	return
+}
+
+func memory32Value____________________________________Load(addr uint32) (v string) {
 	return string(wasm32.LoadString(addr))
 }
-func memory32Value__________________________________Store(a *wasm32.Arena, addr uint32, v string) {
+func memory32Value____________________________________Store(a *wasm32.Arena, addr uint32, v string) {
 	wasm32.StoreString(a, addr, string(v))
 }
 
-func memory32Value___________________________________Load(addr uint32) (v uint32) {
+func memory32Value_____________________________________Load(addr uint32) (v uint32) {
 	return wasm32.Load[uint32](addr)
 }
-func memory32Value___________________________________Store(a *wasm32.Arena, addr uint32, v uint32) {
+func memory32Value_____________________________________Store(a *wasm32.Arena, addr uint32, v uint32) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_________________________________Load(addr uint32) (v Names) {
+func memory32Value___________________________________Load(addr uint32) (v Names) {
 	return wasm32.LoadMap[Names](addr, 12, func(p uint32) cm.Tuple[string, uint32] {
-		return cm.Tuple[string, uint32]{F0: memory32Value__________________________________Load(p), F1: memory32Value___________________________________Load(p + 8)}
+		return cm.Tuple[string, uint32]{F0: memory32Value____________________________________Load(p), F1: memory32Value_____________________________________Load(p + 8)}
 	})
 }
-func memory32Value_________________________________Store(a *wasm32.Arena, addr uint32, v Names) {
+func memory32Value___________________________________Store(a *wasm32.Arena, addr uint32, v Names) {
 	wasm32.StoreMap(a, addr, 12, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[string, uint32]) {
-		memory32Value__________________________________Store(a, p, pair.F0)
-		memory32Value___________________________________Store(a, p+8, pair.F1)
+		memory32Value____________________________________Store(a, p, pair.F0)
+		memory32Value_____________________________________Store(a, p+8, pair.F1)
 	})
 }
 
@@ -680,10 +792,10 @@ func wasmexport_NamedRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout.Unflatten(_cmValue, (_cmFlat)[0:2])
-	x = memory32Value_________________________________Load(_cmValue)
+	x = memory32Value___________________________________Load(_cmValue)
 	result = Exports.NamedRoundtrip(x)
 	_cmResult := _cmArena.Allocate(8, 4)
-	memory32Value_________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value___________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -691,15 +803,15 @@ func wasmexport_NamedRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 //go:wasmexport cabi_post_foo:foo/maps#named-roundtrip
 func wasmexport_NamedRoundtrip_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value____________________________________Load(addr uint32) (v Same) {
+func memory32Value______________________________________Load(addr uint32) (v Same) {
 	return wasm32.LoadMap[Same](addr, 16, func(p uint32) cm.Tuple[string, string] {
-		return cm.Tuple[string, string]{F0: memory32Value__________________________________Load(p), F1: memory32Value__________________________________Load(p + 8)}
+		return cm.Tuple[string, string]{F0: memory32Value____________________________________Load(p), F1: memory32Value____________________________________Load(p + 8)}
 	})
 }
-func memory32Value____________________________________Store(a *wasm32.Arena, addr uint32, v Same) {
+func memory32Value______________________________________Store(a *wasm32.Arena, addr uint32, v Same) {
 	wasm32.StoreMap(a, addr, 16, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[string, string]) {
-		memory32Value__________________________________Store(a, p, pair.F0)
-		memory32Value__________________________________Store(a, p+8, pair.F1)
+		memory32Value____________________________________Store(a, p, pair.F0)
+		memory32Value____________________________________Store(a, p+8, pair.F1)
 	})
 }
 
@@ -711,10 +823,10 @@ func wasmexport_SameRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout__.Unflatten(_cmValue, (_cmFlat)[0:2])
-	x = memory32Value____________________________________Load(_cmValue)
+	x = memory32Value______________________________________Load(_cmValue)
 	result = Exports.SameRoundtrip(x)
 	_cmResult := _cmArena.Allocate(8, 4)
-	memory32Value____________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value______________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -722,22 +834,22 @@ func wasmexport_SameRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 //go:wasmexport cabi_post_foo:foo/maps#same-roundtrip
 func wasmexport_SameRoundtrip_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value______________________________________Load(addr uint32) (v uint64) {
+func memory32Value________________________________________Load(addr uint32) (v uint64) {
 	return wasm32.Load[uint64](addr)
 }
-func memory32Value______________________________________Store(a *wasm32.Arena, addr uint32, v uint64) {
+func memory32Value________________________________________Store(a *wasm32.Arena, addr uint32, v uint64) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_____________________________________Load(addr uint32) (v cm.Map[string, uint64]) {
+func memory32Value_______________________________________Load(addr uint32) (v cm.Map[string, uint64]) {
 	return wasm32.LoadMap[cm.Map[string, uint64]](addr, 16, func(p uint32) cm.Tuple[string, uint64] {
-		return cm.Tuple[string, uint64]{F0: memory32Value__________________________________Load(p), F1: memory32Value______________________________________Load(p + 8)}
+		return cm.Tuple[string, uint64]{F0: memory32Value____________________________________Load(p), F1: memory32Value________________________________________Load(p + 8)}
 	})
 }
-func memory32Value_____________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[string, uint64]) {
+func memory32Value_______________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[string, uint64]) {
 	wasm32.StoreMap(a, addr, 16, 8, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[string, uint64]) {
-		memory32Value__________________________________Store(a, p, pair.F0)
-		memory32Value______________________________________Store(a, p+8, pair.F1)
+		memory32Value____________________________________Store(a, p, pair.F0)
+		memory32Value________________________________________Store(a, p+8, pair.F1)
 	})
 }
 
@@ -748,34 +860,34 @@ func wasmexport_AnonymousParam_memory32(_cmArg0 uint32, _cmArg1 uint32) {
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout___.Unflatten(_cmValue, (_cmFlat)[0:2])
-	x = memory32Value_____________________________________Load(_cmValue)
+	x = memory32Value_______________________________________Load(_cmValue)
 	Exports.AnonymousParam(x)
 	runtime.KeepAlive(_cmArena)
 }
 
-func memory32Value________________________________________Load(addr uint32) (v rune) {
+func memory32Value__________________________________________Load(addr uint32) (v rune) {
 	return wasm32.Load[rune](addr)
 }
-func memory32Value________________________________________Store(a *wasm32.Arena, addr uint32, v rune) {
+func memory32Value__________________________________________Store(a *wasm32.Arena, addr uint32, v rune) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_________________________________________Load(addr uint32) (v bool) {
+func memory32Value___________________________________________Load(addr uint32) (v bool) {
 	return wasm32.Load[bool](addr)
 }
-func memory32Value_________________________________________Store(a *wasm32.Arena, addr uint32, v bool) {
+func memory32Value___________________________________________Store(a *wasm32.Arena, addr uint32, v bool) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_______________________________________Load(addr uint32) (v cm.Map[rune, bool]) {
+func memory32Value_________________________________________Load(addr uint32) (v cm.Map[rune, bool]) {
 	return wasm32.LoadMap[cm.Map[rune, bool]](addr, 8, func(p uint32) cm.Tuple[rune, bool] {
-		return cm.Tuple[rune, bool]{F0: memory32Value________________________________________Load(p), F1: memory32Value_________________________________________Load(p + 4)}
+		return cm.Tuple[rune, bool]{F0: memory32Value__________________________________________Load(p), F1: memory32Value___________________________________________Load(p + 4)}
 	})
 }
-func memory32Value_______________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[rune, bool]) {
+func memory32Value_________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[rune, bool]) {
 	wasm32.StoreMap(a, addr, 8, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[rune, bool]) {
-		memory32Value________________________________________Store(a, p, pair.F0)
-		memory32Value_________________________________________Store(a, p+4, pair.F1)
+		memory32Value__________________________________________Store(a, p, pair.F0)
+		memory32Value___________________________________________Store(a, p+4, pair.F1)
 	})
 }
 
@@ -785,7 +897,7 @@ func wasmexport_AnonymousRet_memory32() uint32 {
 	_cmArena := new(wasm32.Arena)
 	result = Exports.AnonymousRet()
 	_cmResult := _cmArena.Allocate(8, 4)
-	memory32Value_______________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value_________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -793,60 +905,60 @@ func wasmexport_AnonymousRet_memory32() uint32 {
 //go:wasmexport cabi_post_foo:foo/maps#anonymous-ret
 func wasmexport_AnonymousRet_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value____________________________________________Load(addr uint32) (v uint8) {
+func memory32Value______________________________________________Load(addr uint32) (v uint8) {
 	return wasm32.Load[uint8](addr)
 }
-func memory32Value____________________________________________Store(a *wasm32.Arena, addr uint32, v uint8) {
+func memory32Value______________________________________________Store(a *wasm32.Arena, addr uint32, v uint8) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_____________________________________________Load(addr uint32) (v float64) {
+func memory32Value_______________________________________________Load(addr uint32) (v float64) {
 	return wasm32.Load[float64](addr)
 }
-func memory32Value_____________________________________________Store(a *wasm32.Arena, addr uint32, v float64) {
+func memory32Value_______________________________________________Store(a *wasm32.Arena, addr uint32, v float64) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value___________________________________________Load(addr uint32) (v cm.Map[uint8, float64]) {
+func memory32Value_____________________________________________Load(addr uint32) (v cm.Map[uint8, float64]) {
 	return wasm32.LoadMap[cm.Map[uint8, float64]](addr, 16, func(p uint32) cm.Tuple[uint8, float64] {
-		return cm.Tuple[uint8, float64]{F0: memory32Value____________________________________________Load(p), F1: memory32Value_____________________________________________Load(p + 8)}
+		return cm.Tuple[uint8, float64]{F0: memory32Value______________________________________________Load(p), F1: memory32Value_______________________________________________Load(p + 8)}
 	})
 }
-func memory32Value___________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[uint8, float64]) {
+func memory32Value_____________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[uint8, float64]) {
 	wasm32.StoreMap(a, addr, 16, 8, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[uint8, float64]) {
-		memory32Value____________________________________________Store(a, p, pair.F0)
+		memory32Value______________________________________________Store(a, p, pair.F0)
+		memory32Value_______________________________________________Store(a, p+8, pair.F1)
+	})
+}
+
+func memory32Value____________________________________________Load(addr uint32) (v cm.Map[string, cm.Map[uint8, float64]]) {
+	return wasm32.LoadMap[cm.Map[string, cm.Map[uint8, float64]]](addr, 16, func(p uint32) cm.Tuple[string, cm.Map[uint8, float64]] {
+		return cm.Tuple[string, cm.Map[uint8, float64]]{F0: memory32Value____________________________________Load(p), F1: memory32Value_____________________________________________Load(p + 8)}
+	})
+}
+func memory32Value____________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[string, cm.Map[uint8, float64]]) {
+	wasm32.StoreMap(a, addr, 16, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[string, cm.Map[uint8, float64]]) {
+		memory32Value____________________________________Store(a, p, pair.F0)
 		memory32Value_____________________________________________Store(a, p+8, pair.F1)
 	})
 }
 
-func memory32Value__________________________________________Load(addr uint32) (v cm.Map[string, cm.Map[uint8, float64]]) {
-	return wasm32.LoadMap[cm.Map[string, cm.Map[uint8, float64]]](addr, 16, func(p uint32) cm.Tuple[string, cm.Map[uint8, float64]] {
-		return cm.Tuple[string, cm.Map[uint8, float64]]{F0: memory32Value__________________________________Load(p), F1: memory32Value___________________________________________Load(p + 8)}
-	})
-}
-func memory32Value__________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[string, cm.Map[uint8, float64]]) {
-	wasm32.StoreMap(a, addr, 16, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[string, cm.Map[uint8, float64]]) {
-		memory32Value__________________________________Store(a, p, pair.F0)
-		memory32Value___________________________________________Store(a, p+8, pair.F1)
-	})
-}
-
-func memory32Value_______________________________________________Load(addr uint32) (v int64) {
+func memory32Value_________________________________________________Load(addr uint32) (v int64) {
 	return wasm32.Load[int64](addr)
 }
-func memory32Value_______________________________________________Store(a *wasm32.Arena, addr uint32, v int64) {
+func memory32Value_________________________________________________Store(a *wasm32.Arena, addr uint32, v int64) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value______________________________________________Load(addr uint32) (v cm.Map[int64, Names]) {
+func memory32Value________________________________________________Load(addr uint32) (v cm.Map[int64, Names]) {
 	return wasm32.LoadMap[cm.Map[int64, Names]](addr, 16, func(p uint32) cm.Tuple[int64, Names] {
-		return cm.Tuple[int64, Names]{F0: memory32Value_______________________________________________Load(p), F1: memory32Value_________________________________Load(p + 8)}
+		return cm.Tuple[int64, Names]{F0: memory32Value_________________________________________________Load(p), F1: memory32Value___________________________________Load(p + 8)}
 	})
 }
-func memory32Value______________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[int64, Names]) {
+func memory32Value________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[int64, Names]) {
 	wasm32.StoreMap(a, addr, 16, 8, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[int64, Names]) {
-		memory32Value_______________________________________________Store(a, p, pair.F0)
-		memory32Value_________________________________Store(a, p+8, pair.F1)
+		memory32Value_________________________________________________Store(a, p, pair.F0)
+		memory32Value___________________________________Store(a, p+8, pair.F1)
 	})
 }
 
@@ -858,10 +970,10 @@ func wasmexport_Nested_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
 	memory32Layout____.Unflatten(_cmValue, (_cmFlat)[0:2])
-	x = memory32Value__________________________________________Load(_cmValue)
+	x = memory32Value____________________________________________Load(_cmValue)
 	result = Exports.Nested(x)
 	_cmResult := _cmArena.Allocate(8, 4)
-	memory32Value______________________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value________________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -869,75 +981,75 @@ func wasmexport_Nested_memory32(_cmArg0 uint32, _cmArg1 uint32) uint32 {
 //go:wasmexport cabi_post_foo:foo/maps#nested
 func wasmexport_Nested_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value_________________________________________________Load(addr uint32) (v cm.Map[bool, string]) {
+func memory32Value___________________________________________________Load(addr uint32) (v cm.Map[bool, string]) {
 	return wasm32.LoadMap[cm.Map[bool, string]](addr, 12, func(p uint32) cm.Tuple[bool, string] {
-		return cm.Tuple[bool, string]{F0: memory32Value_________________________________________Load(p), F1: memory32Value__________________________________Load(p + 4)}
+		return cm.Tuple[bool, string]{F0: memory32Value___________________________________________Load(p), F1: memory32Value____________________________________Load(p + 4)}
 	})
 }
-func memory32Value_________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[bool, string]) {
+func memory32Value___________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[bool, string]) {
 	wasm32.StoreMap(a, addr, 12, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[bool, string]) {
-		memory32Value_________________________________________Store(a, p, pair.F0)
-		memory32Value__________________________________Store(a, p+4, pair.F1)
+		memory32Value___________________________________________Store(a, p, pair.F0)
+		memory32Value____________________________________Store(a, p+4, pair.F1)
 	})
 }
 
-func memory32Value________________________________________________Load(addr uint32) (v cm.Option[cm.Map[bool, string]]) {
+func memory32Value__________________________________________________Load(addr uint32) (v cm.Option[cm.Map[bool, string]]) {
 	switch wasm32.Load[uint8](addr) {
 	case 0:
 		return
 	case 1:
-		return cm.Option[cm.Map[bool, string]](cm.Some(memory32Value_________________________________________________Load(addr + 4)))
+		return cm.Option[cm.Map[bool, string]](cm.Some(memory32Value___________________________________________________Load(addr + 4)))
 	}
 	panic("invalid canonical option tag")
 }
-func memory32Value________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Option[cm.Map[bool, string]]) {
+func memory32Value__________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Option[cm.Map[bool, string]]) {
 	if some := v.Some(); some != nil {
 		wasm32.Store(addr, uint8(1))
-		memory32Value_________________________________________________Store(a, addr+4, *some)
+		memory32Value___________________________________________________Store(a, addr+4, *some)
 	} else {
 		wasm32.Store(addr, uint8(0))
 	}
 }
 
-func memory32Value____________________________________________________Load(addr uint32) (v uint16) {
+func memory32Value______________________________________________________Load(addr uint32) (v uint16) {
 	return wasm32.Load[uint16](addr)
 }
-func memory32Value____________________________________________________Store(a *wasm32.Arena, addr uint32, v uint16) {
+func memory32Value______________________________________________________Store(a *wasm32.Arena, addr uint32, v uint16) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_____________________________________________________Load(addr uint32) (v int8) {
+func memory32Value_______________________________________________________Load(addr uint32) (v int8) {
 	return wasm32.Load[int8](addr)
 }
-func memory32Value_____________________________________________________Store(a *wasm32.Arena, addr uint32, v int8) {
+func memory32Value_______________________________________________________Store(a *wasm32.Arena, addr uint32, v int8) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value___________________________________________________Load(addr uint32) (v cm.Map[uint16, int8]) {
+func memory32Value_____________________________________________________Load(addr uint32) (v cm.Map[uint16, int8]) {
 	return wasm32.LoadMap[cm.Map[uint16, int8]](addr, 4, func(p uint32) cm.Tuple[uint16, int8] {
-		return cm.Tuple[uint16, int8]{F0: memory32Value____________________________________________________Load(p), F1: memory32Value_____________________________________________________Load(p + 2)}
+		return cm.Tuple[uint16, int8]{F0: memory32Value______________________________________________________Load(p), F1: memory32Value_______________________________________________________Load(p + 2)}
 	})
 }
-func memory32Value___________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[uint16, int8]) {
+func memory32Value_____________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[uint16, int8]) {
 	wasm32.StoreMap(a, addr, 4, 2, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[uint16, int8]) {
-		memory32Value____________________________________________________Store(a, p, pair.F0)
-		memory32Value_____________________________________________________Store(a, p+2, pair.F1)
+		memory32Value______________________________________________________Store(a, p, pair.F0)
+		memory32Value_______________________________________________________Store(a, p+2, pair.F1)
 	})
 }
 
-func memory32Value__________________________________________________Load(addr uint32) (v cm.Option[cm.Map[uint16, int8]]) {
+func memory32Value____________________________________________________Load(addr uint32) (v cm.Option[cm.Map[uint16, int8]]) {
 	switch wasm32.Load[uint8](addr) {
 	case 0:
 		return
 	case 1:
-		return cm.Option[cm.Map[uint16, int8]](cm.Some(memory32Value___________________________________________________Load(addr + 4)))
+		return cm.Option[cm.Map[uint16, int8]](cm.Some(memory32Value_____________________________________________________Load(addr + 4)))
 	}
 	panic("invalid canonical option tag")
 }
-func memory32Value__________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Option[cm.Map[uint16, int8]]) {
+func memory32Value____________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Option[cm.Map[uint16, int8]]) {
 	if some := v.Some(); some != nil {
 		wasm32.Store(addr, uint8(1))
-		memory32Value___________________________________________________Store(a, addr+4, *some)
+		memory32Value_____________________________________________________Store(a, addr+4, *some)
 	} else {
 		wasm32.Store(addr, uint8(0))
 	}
@@ -951,10 +1063,10 @@ func wasmexport_OptionMap_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint3
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2)}
 	_cmValue := _cmArena.Allocate(12, 4)
 	memory32Layout_____.Unflatten(_cmValue, (_cmFlat)[0:3])
-	x = memory32Value________________________________________________Load(_cmValue)
+	x = memory32Value__________________________________________________Load(_cmValue)
 	result = Exports.OptionMap(x)
 	_cmResult := _cmArena.Allocate(12, 4)
-	memory32Value__________________________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value____________________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -962,62 +1074,62 @@ func wasmexport_OptionMap_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint3
 //go:wasmexport cabi_post_foo:foo/maps#option-map
 func wasmexport_OptionMap_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value________________________________________________________Load(addr uint32) (v int16) {
+func memory32Value__________________________________________________________Load(addr uint32) (v int16) {
 	return wasm32.Load[int16](addr)
 }
-func memory32Value________________________________________________________Store(a *wasm32.Arena, addr uint32, v int16) {
+func memory32Value__________________________________________________________Store(a *wasm32.Arena, addr uint32, v int16) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_______________________________________________________Load(addr uint32) (v cm.Map[int16, uint8]) {
+func memory32Value_________________________________________________________Load(addr uint32) (v cm.Map[int16, uint8]) {
 	return wasm32.LoadMap[cm.Map[int16, uint8]](addr, 4, func(p uint32) cm.Tuple[int16, uint8] {
-		return cm.Tuple[int16, uint8]{F0: memory32Value________________________________________________________Load(p), F1: memory32Value____________________________________________Load(p + 2)}
+		return cm.Tuple[int16, uint8]{F0: memory32Value__________________________________________________________Load(p), F1: memory32Value______________________________________________Load(p + 2)}
 	})
 }
-func memory32Value_______________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[int16, uint8]) {
+func memory32Value_________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[int16, uint8]) {
 	wasm32.StoreMap(a, addr, 4, 2, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[int16, uint8]) {
-		memory32Value________________________________________________________Store(a, p, pair.F0)
-		memory32Value____________________________________________Store(a, p+2, pair.F1)
+		memory32Value__________________________________________________________Store(a, p, pair.F0)
+		memory32Value______________________________________________Store(a, p+2, pair.F1)
 	})
 }
 
-func memory32Value__________________________________________________________Load(addr uint32) (v int32) {
+func memory32Value____________________________________________________________Load(addr uint32) (v int32) {
 	return wasm32.Load[int32](addr)
 }
-func memory32Value__________________________________________________________Store(a *wasm32.Arena, addr uint32, v int32) {
+func memory32Value____________________________________________________________Store(a *wasm32.Arena, addr uint32, v int32) {
 	wasm32.Store(addr, v)
 }
 
-func memory32Value_________________________________________________________Load(addr uint32) (v cm.Map[int32, string]) {
+func memory32Value___________________________________________________________Load(addr uint32) (v cm.Map[int32, string]) {
 	return wasm32.LoadMap[cm.Map[int32, string]](addr, 12, func(p uint32) cm.Tuple[int32, string] {
-		return cm.Tuple[int32, string]{F0: memory32Value__________________________________________________________Load(p), F1: memory32Value__________________________________Load(p + 4)}
+		return cm.Tuple[int32, string]{F0: memory32Value____________________________________________________________Load(p), F1: memory32Value____________________________________Load(p + 4)}
 	})
 }
-func memory32Value_________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[int32, string]) {
+func memory32Value___________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[int32, string]) {
 	wasm32.StoreMap(a, addr, 12, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[int32, string]) {
-		memory32Value__________________________________________________________Store(a, p, pair.F0)
-		memory32Value__________________________________Store(a, p+4, pair.F1)
+		memory32Value____________________________________________________________Store(a, p, pair.F0)
+		memory32Value____________________________________Store(a, p+4, pair.F1)
 	})
 }
 
-func memory32Value______________________________________________________Load(addr uint32) (v cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]) {
+func memory32Value________________________________________________________Load(addr uint32) (v cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]) {
 	switch wasm32.Load[uint8](addr) {
 	case 0:
-		v.SetOK(memory32Value_______________________________________________________Load(addr + 4))
+		v.SetOK(memory32Value_________________________________________________________Load(addr + 4))
 		return v
 	case 1:
-		v.SetErr(memory32Value_________________________________________________________Load(addr + 4))
+		v.SetErr(memory32Value___________________________________________________________Load(addr + 4))
 		return v
 	}
 	panic("invalid canonical result tag")
 }
-func memory32Value______________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]) {
+func memory32Value________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.MapResult[cm.Map[int16, uint8], cm.Map[int16, uint8], cm.Map[int32, string]]) {
 	if v.IsOK() {
 		wasm32.Store(addr, uint8(0))
-		memory32Value_______________________________________________________Store(a, addr+4, *v.OK())
+		memory32Value_________________________________________________________Store(a, addr+4, *v.OK())
 	} else {
 		wasm32.Store(addr, uint8(1))
-		memory32Value_________________________________________________________Store(a, addr+4, *v.Err())
+		memory32Value___________________________________________________________Store(a, addr+4, *v.Err())
 	}
 }
 
@@ -1027,7 +1139,7 @@ func wasmexport_ResultMap_memory32() uint32 {
 	_cmArena := new(wasm32.Arena)
 	result = Exports.ResultMap()
 	_cmResult := _cmArena.Allocate(12, 4)
-	memory32Value______________________________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value________________________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -1035,36 +1147,36 @@ func wasmexport_ResultMap_memory32() uint32 {
 //go:wasmexport cabi_post_foo:foo/maps#result-map
 func wasmexport_ResultMap_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value____________________________________________________________Load(addr uint32) (v [3]uint64) {
-	v[0] = memory32Value______________________________________Load(addr + 0)
-	v[1] = memory32Value______________________________________Load(addr + 8)
-	v[2] = memory32Value______________________________________Load(addr + 16)
+func memory32Value______________________________________________________________Load(addr uint32) (v [3]uint64) {
+	v[0] = memory32Value________________________________________Load(addr + 0)
+	v[1] = memory32Value________________________________________Load(addr + 8)
+	v[2] = memory32Value________________________________________Load(addr + 16)
 	return
 }
-func memory32Value____________________________________________________________Store(a *wasm32.Arena, addr uint32, v [3]uint64) {
-	memory32Value______________________________________Store(a, addr+0, v[0])
-	memory32Value______________________________________Store(a, addr+8, v[1])
-	memory32Value______________________________________Store(a, addr+16, v[2])
+func memory32Value______________________________________________________________Store(a *wasm32.Arena, addr uint32, v [3]uint64) {
+	memory32Value________________________________________Store(a, addr+0, v[0])
+	memory32Value________________________________________Store(a, addr+8, v[1])
+	memory32Value________________________________________Store(a, addr+16, v[2])
 }
 
-func memory32Value___________________________________________________________Load(addr uint32) (v MixedResult) {
+func memory32Value_____________________________________________________________Load(addr uint32) (v MixedResult) {
 	switch wasm32.Load[uint8](addr) {
 	case 0:
-		v.SetOK(memory32Value____________________________________________________________Load(addr + 8))
+		v.SetOK(memory32Value______________________________________________________________Load(addr + 8))
 		return v
 	case 1:
-		v.SetErr(memory32Value_________________________________________________________Load(addr + 8))
+		v.SetErr(memory32Value___________________________________________________________Load(addr + 8))
 		return v
 	}
 	panic("invalid canonical result tag")
 }
-func memory32Value___________________________________________________________Store(a *wasm32.Arena, addr uint32, v MixedResult) {
+func memory32Value_____________________________________________________________Store(a *wasm32.Arena, addr uint32, v MixedResult) {
 	if v.IsOK() {
 		wasm32.Store(addr, uint8(0))
-		memory32Value____________________________________________________________Store(a, addr+8, *v.OK())
+		memory32Value______________________________________________________________Store(a, addr+8, *v.OK())
 	} else {
 		wasm32.Store(addr, uint8(1))
-		memory32Value_________________________________________________________Store(a, addr+8, *v.Err())
+		memory32Value___________________________________________________________Store(a, addr+8, *v.Err())
 	}
 }
 
@@ -1076,10 +1188,10 @@ func wasmexport_MixedResultRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint64, _c
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2), uint64(_cmArg3)}
 	_cmValue := _cmArena.Allocate(32, 8)
 	memory32Layout________.Unflatten(_cmValue, (_cmFlat)[0:4])
-	x = memory32Value___________________________________________________________Load(_cmValue)
+	x = memory32Value_____________________________________________________________Load(_cmValue)
 	result = Exports.MixedResultRoundtrip(x)
 	_cmResult := _cmArena.Allocate(32, 8)
-	memory32Value___________________________________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value_____________________________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -1087,26 +1199,26 @@ func wasmexport_MixedResultRoundtrip_memory32(_cmArg0 uint32, _cmArg1 uint64, _c
 //go:wasmexport cabi_post_foo:foo/maps#mixed-result-roundtrip
 func wasmexport_MixedResultRoundtrip_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value______________________________________________________________Load(addr uint32) (v cm.Map[string, string]) {
+func memory32Value________________________________________________________________Load(addr uint32) (v cm.Map[string, string]) {
 	return wasm32.LoadMap[cm.Map[string, string]](addr, 16, func(p uint32) cm.Tuple[string, string] {
-		return cm.Tuple[string, string]{F0: memory32Value__________________________________Load(p), F1: memory32Value__________________________________Load(p + 8)}
+		return cm.Tuple[string, string]{F0: memory32Value____________________________________Load(p), F1: memory32Value____________________________________Load(p + 8)}
 	})
 }
-func memory32Value______________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[string, string]) {
+func memory32Value________________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[string, string]) {
 	wasm32.StoreMap(a, addr, 16, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[string, string]) {
-		memory32Value__________________________________Store(a, p, pair.F0)
-		memory32Value__________________________________Store(a, p+8, pair.F1)
+		memory32Value____________________________________Store(a, p, pair.F0)
+		memory32Value____________________________________Store(a, p+8, pair.F1)
 	})
 }
 
-func memory32Value_____________________________________________________________Load(addr uint32) (v Config) {
-	v.Labels = memory32Value______________________________________________________________Load(addr + 0)
-	v.Counts = memory32Value_________________________________Load(addr + 8)
+func memory32Value_______________________________________________________________Load(addr uint32) (v Config) {
+	v.Labels = memory32Value________________________________________________________________Load(addr + 0)
+	v.Counts = memory32Value___________________________________Load(addr + 8)
 	return
 }
-func memory32Value_____________________________________________________________Store(a *wasm32.Arena, addr uint32, v Config) {
-	memory32Value______________________________________________________________Store(a, addr+0, v.Labels)
-	memory32Value_________________________________Store(a, addr+8, v.Counts)
+func memory32Value_______________________________________________________________Store(a *wasm32.Arena, addr uint32, v Config) {
+	memory32Value________________________________________________________________Store(a, addr+0, v.Labels)
+	memory32Value___________________________________Store(a, addr+8, v.Counts)
 }
 
 //go:wasmexport foo:foo/maps#record-map
@@ -1117,10 +1229,10 @@ func wasmexport_RecordMap_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint3
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2), uint64(_cmArg3)}
 	_cmValue := _cmArena.Allocate(16, 4)
 	memory32Layout____________.Unflatten(_cmValue, (_cmFlat)[0:4])
-	x = memory32Value_____________________________________________________________Load(_cmValue)
+	x = memory32Value_______________________________________________________________Load(_cmValue)
 	result = Exports.RecordMap(x)
 	_cmResult := _cmArena.Allocate(16, 4)
-	memory32Value_____________________________________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value_______________________________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
@@ -1128,44 +1240,70 @@ func wasmexport_RecordMap_memory32(_cmArg0 uint32, _cmArg1 uint32, _cmArg2 uint3
 //go:wasmexport cabi_post_foo:foo/maps#record-map
 func wasmexport_RecordMap_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
 
-func memory32Value_________________________________________________________________Load(addr uint32) (v cm.List[string]) {
-	return cm.List[string](cm.ToList(wasm32.LoadSequence(addr, 8, memory32Value__________________________________Load)))
+func memory32Value___________________________________________________________________Load(addr uint32) (v cm.List[string]) {
+	return cm.List[string](cm.ToList(wasm32.LoadSequence(addr, 8, memory32Value____________________________________Load)))
 }
-func memory32Value_________________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.List[string]) {
-	wasm32.StoreSequence(a, addr, 8, 4, v.Slice(), memory32Value__________________________________Store)
+func memory32Value___________________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.List[string]) {
+	wasm32.StoreSequence(a, addr, 8, 4, v.Slice(), memory32Value____________________________________Store)
 }
 
-func memory32Value________________________________________________________________Load(addr uint32) (v cm.Map[uint32, cm.List[string]]) {
+func memory32Value__________________________________________________________________Load(addr uint32) (v cm.Map[uint32, cm.List[string]]) {
 	return wasm32.LoadMap[cm.Map[uint32, cm.List[string]]](addr, 12, func(p uint32) cm.Tuple[uint32, cm.List[string]] {
-		return cm.Tuple[uint32, cm.List[string]]{F0: memory32Value___________________________________Load(p), F1: memory32Value_________________________________________________________________Load(p + 4)}
+		return cm.Tuple[uint32, cm.List[string]]{F0: memory32Value_____________________________________Load(p), F1: memory32Value___________________________________________________________________Load(p + 4)}
 	})
 }
-func memory32Value________________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[uint32, cm.List[string]]) {
+func memory32Value__________________________________________________________________Store(a *wasm32.Arena, addr uint32, v cm.Map[uint32, cm.List[string]]) {
 	wasm32.StoreMap(a, addr, 12, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[uint32, cm.List[string]]) {
-		memory32Value___________________________________Store(a, p, pair.F0)
-		memory32Value_________________________________________________________________Store(a, p+4, pair.F1)
+		memory32Value_____________________________________Store(a, p, pair.F0)
+		memory32Value___________________________________________________________________Store(a, p+4, pair.F1)
 	})
 }
 
-func memory32Value_______________________________________________________________Load(addr uint32) (v Entry) {
+func memory32Value____________________________________________________________________Load(addr uint32) (v float32) {
+	return wasm32.Load[float32](addr)
+}
+func memory32Value____________________________________________________________________Store(a *wasm32.Arena, addr uint32, v float32) {
+	wasm32.Store(addr, v)
+}
+
+func memory32Value_____________________________________________________________________Load(addr uint32) (v Rights) {
+	return wasm32.Load[Rights](addr)
+}
+func memory32Value_____________________________________________________________________Store(a *wasm32.Arena, addr uint32, v Rights) {
+	wasm32.Store(addr, v)
+}
+
+func memory32Value_________________________________________________________________Load(addr uint32) (v Entry) {
 	switch wasm32.Load[uint8](addr) {
 	case 0:
 		return EntryEmpty()
 	case 1:
-		return EntryTags(memory32Value________________________________________________________________Load(addr + 8))
+		return EntryTags(memory32Value__________________________________________________________________Load(addr + 8))
 	case 2:
-		return EntryWide(memory32Value____________________________________________________________Load(addr + 8))
+		return EntryWide(memory32Value______________________________________________________________Load(addr + 8))
+	case 3:
+		return EntryReal(memory32Value____________________________________________________________________Load(addr + 8))
+	case 4:
+		return EntryDelta(memory32Value_______________________________________________________Load(addr + 8))
+	case 5:
+		return EntryAccess(memory32Value_____________________________________________________________________Load(addr + 8))
 	}
 	panic("invalid canonical variant tag")
 }
-func memory32Value_______________________________________________________________Store(a *wasm32.Arena, addr uint32, v Entry) {
+func memory32Value_________________________________________________________________Store(a *wasm32.Arena, addr uint32, v Entry) {
 	tag := v.Tag()
 	wasm32.Store(addr, tag)
 	switch tag {
 	case 1:
-		memory32Value________________________________________________________________Store(a, addr+8, *v.Tags())
+		memory32Value__________________________________________________________________Store(a, addr+8, *v.Tags())
 	case 2:
-		memory32Value____________________________________________________________Store(a, addr+8, *v.Wide())
+		memory32Value______________________________________________________________Store(a, addr+8, *v.Wide())
+	case 3:
+		memory32Value____________________________________________________________________Store(a, addr+8, *v.Real())
+	case 4:
+		memory32Value_______________________________________________________Store(a, addr+8, *v.Delta())
+	case 5:
+		memory32Value_____________________________________________________________________Store(a, addr+8, *v.Access())
 	}
 }
 
@@ -1177,13 +1315,58 @@ func wasmexport_VariantMap_memory32(_cmArg0 uint32, _cmArg1 uint64, _cmArg2 uint
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1), uint64(_cmArg2), uint64(_cmArg3)}
 	_cmValue := _cmArena.Allocate(32, 8)
 	memory32Layout______________.Unflatten(_cmValue, (_cmFlat)[0:4])
-	x = memory32Value_______________________________________________________________Load(_cmValue)
+	x = memory32Value_________________________________________________________________Load(_cmValue)
 	result = Exports.VariantMap(x)
 	_cmResult := _cmArena.Allocate(32, 8)
-	memory32Value_______________________________________________________________Store(_cmArena, _cmResult+0, result)
+	memory32Value_________________________________________________________________Store(_cmArena, _cmResult+0, result)
 	_cmArena.RetainResult(_cmResult)
 	return _cmResult
 }
 
 //go:wasmexport cabi_post_foo:foo/maps#variant-map
 func wasmexport_VariantMap_memory32_post(addr uint32) { wasm32.ReleaseResult(addr) }
+
+//go:wasmexport foo:foo/maps#wide-params
+func wasmexport_WideParams_memory32(_cmArg0 uint32) uint32 {
+	var x Names
+	var factor float32
+	var offset int8
+	var access Rights
+	var a uint32
+	var b uint32
+	var c uint32
+	var d uint32
+	var e uint32
+	var f uint32
+	var g uint32
+	var h uint32
+	var i uint32
+	var j uint32
+	var k uint32
+	var l uint32
+	var result uint32
+	_cmArena := new(wasm32.Arena)
+	x = memory32Value___________________________________Load(_cmArg0 + 0)
+	factor = memory32Value____________________________________________________________________Load(_cmArg0 + 8)
+	offset = memory32Value_______________________________________________________Load(_cmArg0 + 12)
+	access = memory32Value_____________________________________________________________________Load(_cmArg0 + 13)
+	a = memory32Value_____________________________________Load(_cmArg0 + 16)
+	b = memory32Value_____________________________________Load(_cmArg0 + 20)
+	c = memory32Value_____________________________________Load(_cmArg0 + 24)
+	d = memory32Value_____________________________________Load(_cmArg0 + 28)
+	e = memory32Value_____________________________________Load(_cmArg0 + 32)
+	f = memory32Value_____________________________________Load(_cmArg0 + 36)
+	g = memory32Value_____________________________________Load(_cmArg0 + 40)
+	h = memory32Value_____________________________________Load(_cmArg0 + 44)
+	i = memory32Value_____________________________________Load(_cmArg0 + 48)
+	j = memory32Value_____________________________________Load(_cmArg0 + 52)
+	k = memory32Value_____________________________________Load(_cmArg0 + 56)
+	l = memory32Value_____________________________________Load(_cmArg0 + 60)
+	wasm32.ReleaseInput(_cmArg0)
+	result = Exports.WideParams(x, factor, offset, access, a, b, c, d, e, f, g, h, i, j, k, l)
+	var _cmResult [1]uint64
+	_cmValue := _cmArena.Allocate(4, 4)
+	memory32Value_____________________________________Store(_cmArena, _cmValue, result)
+	memory32Layout_.Flatten(_cmValue, _cmResult[0:1])
+	return uint32(_cmResult[0])
+}

@@ -78,6 +78,12 @@ func TestGoldenWITRoundTrip(t *testing.T) {
 		return
 	}
 
+	defer func() {
+		if err := wasmTools.Close(ctx); err != nil {
+			t.Error(err)
+		}
+	}()
+
 	err = loadTestdata(func(path string, res *Resolve) error {
 		data := res.WIT(nil, "")
 		t.Run(path, func(t *testing.T) {

@@ -65,6 +65,15 @@ func lower_Entry(v Entry) (f0 uint32, f1 uint64, f2 uint64, f3 uint64) {
 		f1 = (uint64)(v1)
 		f2 = (uint64)(v2)
 		f3 = (uint64)(v3)
+	case 3: // real
+		v1 := (float32)(*v.Real())
+		f1 = (uint64)(cm.F32ToU64(v1))
+	case 4: // delta
+		v1 := (uint32)(*v.Delta())
+		f1 = (uint64)(v1)
+	case 5: // access
+		v1 := (uint32)(*v.Access())
+		f1 = (uint64)(v1)
 	}
 	return
 }
@@ -111,6 +120,12 @@ func lift_Entry(f0 uint32, f1 uint64, f2 uint64, f3 uint64) (v Entry) {
 		return EntryTags(cm.LiftMap[cm.Map[uint32, cm.List[string]]](cm.U64ToPointer[cm.Tuple[uint32, cm.List[string]]](f1), (uint32)(f2)))
 	case 2:
 		return EntryWide(lift_TupleU64U64U64((uint64)(f1), (uint64)(f2), (uint64)(f3)))
+	case 3:
+		return EntryReal((float32)((float32)(cm.U64ToF32(f1))))
+	case 4:
+		return EntryDelta((int8)((uint32)(f1)))
+	case 5:
+		return EntryAccess((Rights)((uint32)(f1)))
 	}
 	panic("lift variant: unknown case: " + strconv.Itoa(int(f0)))
 }

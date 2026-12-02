@@ -33,3 +33,51 @@ type Config struct {
 	Labels cm.Map[string, string] `json:"labels"`
 	Counts Names                  `json:"counts"`
 }
+
+// Rights represents the flags "foo:foo/maps#rights".
+//
+//	flags rights {
+//		read,
+//		write,
+//		execute,
+//	}
+type Rights uint8
+
+const (
+	RightsRead Rights = 1 << iota
+	RightsWrite
+	RightsExecute
+)
+
+// AllocationsBalanced represents the imported function "allocations-balanced".
+//
+//	allocations-balanced: func() -> bool
+//
+//go:nosplit
+func AllocationsBalanced() (result bool) {
+	result0 := wasmimport_AllocationsBalanced()
+	result = (bool)(cm.U32ToBool((uint32)(result0)))
+	return
+}
+
+// wasmexport_WideParams_params represents the flattened function params for [wasmexport_WideParams].
+// See the Canonical ABI flattening rules for more information.
+type wasmexport_WideParams_params struct {
+	_      cm.HostLayout `json:"-"`
+	x      Names
+	factor float32
+	offset int8
+	access Rights
+	a      uint32
+	b      uint32
+	c      uint32
+	d      uint32
+	e      uint32
+	f      uint32
+	g      uint32
+	h      uint32
+	i      uint32
+	j      uint32
+	k      uint32
+	l      uint32
+}

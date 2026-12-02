@@ -41,7 +41,8 @@ func LoadWIT(path string) (*Resolve, error) {
 // Cancelling ctx interrupts guest execution. Compilation of the embedded
 // wasm-tools module does not observe ctx, so a cold compile completes first.
 // The runtime is closed before decoding its JSON output. The decoder checks
-// cancellation between input reads and before returning.
+// cancellation between input reads and before returning. It can finish
+// processing already buffered JSON before observing cancellation.
 func LoadWITContext(ctx context.Context, path string) (*Resolve, error) {
 	return loadWIT(ctx, path, nil)
 }
@@ -70,6 +71,17 @@ func DecodeWITContext(ctx context.Context, r io.Reader) (*Resolve, error) {
 // If the path is not "" and "-", it will be used as the input file.
 // Otherwise, the reader will be used as the input.
 func loadWIT(ctx context.Context, path string, reader io.Reader) (*Resolve, error) {
+	return loadWITWith(ctx, path, reader, func(ctx context.Context) (witTool, error) {
+		return wasmtools.New(ctx)
+	}, decodeWITOutput)
+}
+
+type witTool interface {
+	Run(context.Context, io.Reader, io.Writer, io.Writer, map[string]fs.FS, ...string) error
+	Close(context.Context) error
+}
+
+func loadWITWith(ctx context.Context, path string, reader io.Reader, newTool func(context.Context) (witTool, error), decode func(context.Context, io.Reader) (*Resolve, error)) (*Resolve, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -91,16 +103,16 @@ func loadWIT(ctx context.Context, path string, reader io.Reader) (*Resolve, erro
 	}
 	var stdout bytes.Buffer
 	// Runtime teardown can cancel the request even after the guest failed.
-	err := runWIT(ctx, stdin, &stdout, fsMap, args)
+	err := runWIT(ctx, newTool, stdin, &stdout, fsMap, args)
 	if err := ctxerr.Join(ctx, err); err != nil {
 		return nil, err
 	}
-	return decodeWITOutput(ctx, &stdout)
+	return decode(ctx, &stdout)
 }
 
 // runWIT owns the runtime only while producing JSON, including on panic.
-func runWIT(ctx context.Context, stdin io.Reader, stdout io.Writer, fsMap map[string]fs.FS, args []string) (err error) {
-	tool, err := wasmtools.New(ctx)
+func runWIT(ctx context.Context, newTool func(context.Context) (witTool, error), stdin io.Reader, stdout io.Writer, fsMap map[string]fs.FS, args []string) (err error) {
+	tool, err := newTool(ctx)
 	if err != nil {
 		return err
 	}

@@ -14,6 +14,9 @@ import (
 //		empty,
 //		tags(map<u32, list<string>>),
 //		wide(tuple<u64, u64, u64>),
+//		real(f32),
+//		delta(s8),
+//		access(rights),
 //	}
 type Entry cm.Variant[uint8, TupleU64U64U64Shape, [3]uint64]
 
@@ -48,10 +51,43 @@ func (self *Entry) Wide() *[3]uint64 {
 	return cm.Case[[3]uint64](self, 2)
 }
 
-var _EntryStrings = [3]string{
+// EntryReal returns a [Entry] of case "real".
+func EntryReal(data float32) Entry {
+	return cm.New[Entry](3, data)
+}
+
+// Real returns a non-nil *[float32] if [Entry] represents the variant case "real".
+func (self *Entry) Real() *float32 {
+	return cm.Case[float32](self, 3)
+}
+
+// EntryDelta returns a [Entry] of case "delta".
+func EntryDelta(data int8) Entry {
+	return cm.New[Entry](4, data)
+}
+
+// Delta returns a non-nil *[int8] if [Entry] represents the variant case "delta".
+func (self *Entry) Delta() *int8 {
+	return cm.Case[int8](self, 4)
+}
+
+// EntryAccess returns a [Entry] of case "access".
+func EntryAccess(data Rights) Entry {
+	return cm.New[Entry](5, data)
+}
+
+// Access returns a non-nil *[Rights] if [Entry] represents the variant case "access".
+func (self *Entry) Access() *Rights {
+	return cm.Case[Rights](self, 5)
+}
+
+var _EntryStrings = [6]string{
 	"empty",
 	"tags",
 	"wide",
+	"real",
+	"delta",
+	"access",
 }
 
 // String implements [fmt.Stringer], returning the variant case name of v.
@@ -207,6 +243,46 @@ func VariantMap(x Entry) (result Entry) {
 	return
 }
 
+//go:wasmimport foo:foo/maps wide-params
+//go:noescape
+func wasmimport_WideParams(params *wasmimport_WideParams_params) (result0 uint32)
+
+// WideParams represents the imported function "wide-params".
+//
+//	wide-params: func(x: names, factor: f32, offset: s8, access: rights, a: u32, b:
+//	u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32, i: u32, j: u32, k: u32, l:
+//	u32) -> u32
+//
+//go:nosplit
+func WideParams(x Names, factor float32, offset int8, access Rights, a uint32, b uint32, c uint32, d uint32, e uint32, f uint32, g uint32, h uint32, i uint32, j uint32, k uint32, l uint32) (result uint32) {
+	params := wasmimport_WideParams_params{x: x, factor: factor, offset: offset, access: access, a: a, b: b, c: c, d: d, e: e, f: f, g: g, h: h, i: i, j: j, k: k, l: l}
+	result0 := wasmimport_WideParams(&params)
+	result = (uint32)((uint32)(result0))
+	return
+}
+
+// wasmimport_WideParams_params represents the flattened function params for [wasmimport_WideParams].
+// See the Canonical ABI flattening rules for more information.
+type wasmimport_WideParams_params struct {
+	_      cm.HostLayout `json:"-"`
+	x      Names
+	factor float32
+	offset int8
+	access Rights
+	a      uint32
+	b      uint32
+	c      uint32
+	d      uint32
+	e      uint32
+	f      uint32
+	g      uint32
+	h      uint32
+	i      uint32
+	j      uint32
+	k      uint32
+	l      uint32
+}
+
 //go:wasmexport foo:foo/maps#named-roundtrip
 //export foo:foo/maps#named-roundtrip
 func wasmexport_NamedRoundtrip(x0 *cm.Tuple[string, uint32], x1 uint32) (result *Names) {
@@ -291,5 +367,13 @@ func wasmexport_VariantMap(x0 uint32, x1 uint64, x2 uint64, x3 uint64) (result *
 	x := lift_Entry((uint32)(x0), (uint64)(x1), (uint64)(x2), (uint64)(x3))
 	result_ := Exports.VariantMap(x)
 	result = &result_
+	return
+}
+
+//go:wasmexport foo:foo/maps#wide-params
+//export foo:foo/maps#wide-params
+func wasmexport_WideParams(params *wasmexport_WideParams_params) (result0 uint32) {
+	result := Exports.WideParams(params.x, params.factor, params.offset, params.access, params.a, params.b, params.c, params.d, params.e, params.f, params.g, params.h, params.i, params.j, params.k, params.l)
+	result0 = (uint32)(result)
 	return
 }

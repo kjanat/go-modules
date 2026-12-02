@@ -5,6 +5,7 @@ package wasm32
 // Layout describes the relationship between a value in linear memory and its
 // flattened core Wasm arguments. A variant has a tag field followed by the
 // flattened fields of the selected case, with the remaining slots zeroed.
+// Callers provide valid canonical memory, layout offsets, and flat slices.
 type Layout struct {
 	Flat   int
 	Scalar uint8
@@ -28,7 +29,7 @@ func (l *Layout) Flatten(addr uint32, flat []uint64) {
 	if l.Cases != nil {
 		l.Fields[0].Layout.Flatten(addr, flat)
 		clear(flat[1:])
-		c := l.Cases[flat[0]]
+		c := l.variantCase(flat[0])
 		if c.Layout != nil {
 			c.Layout.Flatten(addr+c.Offset, flat[1:])
 		}
@@ -46,8 +47,8 @@ func (l *Layout) Unflatten(addr uint32, flat []uint64) {
 		return
 	}
 	if l.Cases != nil {
+		c := l.variantCase(flat[0])
 		l.Fields[0].Layout.Unflatten(addr, flat)
-		c := l.Cases[flat[0]]
 		if c.Layout != nil {
 			c.Layout.Unflatten(addr+c.Offset, flat[1:])
 		}
@@ -57,6 +58,13 @@ func (l *Layout) Unflatten(addr uint32, flat []uint64) {
 		f.Layout.Unflatten(addr+f.Offset, flat)
 		flat = flat[f.Layout.Flat:]
 	}
+}
+
+func (l *Layout) variantCase(tag uint64) Field {
+	if tag >= uint64(len(l.Cases)) {
+		panic("invalid canonical ABI variant tag")
+	}
+	return l.Cases[tag]
 }
 
 func loadScalar(kind uint8, addr uint32) uint64 {

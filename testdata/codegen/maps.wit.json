@@ -27,7 +27,8 @@
         "same": 1,
         "mixed-result": 4,
         "config": 6,
-        "entry": 9
+        "rights": 7,
+        "entry": 10
       },
       "functions": {
         "named-roundtrip": {
@@ -58,7 +59,7 @@
           "params": [
             {
               "name": "x",
-              "type": 10
+              "type": 11
             }
           ]
         },
@@ -66,7 +67,7 @@
           "name": "anonymous-ret",
           "kind": "freestanding",
           "params": [],
-          "result": 11
+          "result": 12
         },
         "nested": {
           "name": "nested",
@@ -74,10 +75,10 @@
           "params": [
             {
               "name": "x",
-              "type": 13
+              "type": 14
             }
           ],
-          "result": 14
+          "result": 15
         },
         "option-map": {
           "name": "option-map",
@@ -85,16 +86,16 @@
           "params": [
             {
               "name": "x",
-              "type": 16
+              "type": 17
             }
           ],
-          "result": 18
+          "result": 19
         },
         "result-map": {
           "name": "result-map",
           "kind": "freestanding",
           "params": [],
-          "result": 20
+          "result": 21
         },
         "mixed-result-roundtrip": {
           "name": "mixed-result-roundtrip",
@@ -124,10 +125,87 @@
           "params": [
             {
               "name": "x",
-              "type": 9
+              "type": 10
             }
           ],
-          "result": 9
+          "result": 10
+        },
+        "wide-params": {
+          "name": "wide-params",
+          "kind": "freestanding",
+          "params": [
+            {
+              "name": "x",
+              "type": 0
+            },
+            {
+              "name": "factor",
+              "type": "f32"
+            },
+            {
+              "name": "offset",
+              "type": "s8"
+            },
+            {
+              "name": "access",
+              "type": 7
+            },
+            {
+              "name": "a",
+              "type": "u32"
+            },
+            {
+              "name": "b",
+              "type": "u32"
+            },
+            {
+              "name": "c",
+              "type": "u32"
+            },
+            {
+              "name": "d",
+              "type": "u32"
+            },
+            {
+              "name": "e",
+              "type": "u32"
+            },
+            {
+              "name": "f",
+              "type": "u32"
+            },
+            {
+              "name": "g",
+              "type": "u32"
+            },
+            {
+              "name": "h",
+              "type": "u32"
+            },
+            {
+              "name": "i",
+              "type": "u32"
+            },
+            {
+              "name": "j",
+              "type": "u32"
+            },
+            {
+              "name": "k",
+              "type": "u32"
+            },
+            {
+              "name": "l",
+              "type": "u32"
+            }
+          ],
+          "result": "u32"
+        },
+        "allocations-balanced": {
+          "name": "allocations-balanced",
+          "kind": "freestanding",
+          "params": [],
+          "result": "bool"
         }
       },
       "package": 0
@@ -224,6 +302,27 @@
       }
     },
     {
+      "name": "rights",
+      "kind": {
+        "flags": {
+          "flags": [
+            {
+              "name": "read"
+            },
+            {
+              "name": "write"
+            },
+            {
+              "name": "execute"
+            }
+          ]
+        }
+      },
+      "owner": {
+        "interface": 0
+      }
+    },
+    {
       "name": null,
       "kind": {
         "list": "string"
@@ -235,7 +334,7 @@
       "kind": {
         "map": [
           "u32",
-          7
+          8
         ]
       },
       "owner": null
@@ -251,11 +350,23 @@
             },
             {
               "name": "tags",
-              "type": 8
+              "type": 9
             },
             {
               "name": "wide",
               "type": 2
+            },
+            {
+              "name": "real",
+              "type": "f32"
+            },
+            {
+              "name": "delta",
+              "type": "s8"
+            },
+            {
+              "name": "access",
+              "type": 7
             }
           ]
         }
@@ -299,7 +410,7 @@
       "kind": {
         "map": [
           "string",
-          12
+          13
         ]
       },
       "owner": null
@@ -327,7 +438,7 @@
     {
       "name": null,
       "kind": {
-        "option": 15
+        "option": 16
       },
       "owner": null
     },
@@ -344,7 +455,7 @@
     {
       "name": null,
       "kind": {
-        "option": 17
+        "option": 18
       },
       "owner": null
     },
@@ -362,7 +473,7 @@
       "name": null,
       "kind": {
         "result": {
-          "ok": 19,
+          "ok": 20,
           "err": 3
         }
       },

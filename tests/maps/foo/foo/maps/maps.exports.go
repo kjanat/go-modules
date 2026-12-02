@@ -57,4 +57,16 @@ var Exports struct {
 	//
 	//	variant-map: func(x: entry) -> entry
 	VariantMap func(x Entry) (result Entry)
+
+	// WideParams represents the caller-defined, exported function "wide-params".
+	//
+	//	wide-params: func(x: names, factor: f32, offset: s8, access: rights, a: u32, b:
+	//	u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32, i: u32, j: u32, k: u32, l:
+	//	u32) -> u32
+	WideParams func(x Names, factor float32, offset int8, access Rights, a uint32, b uint32, c uint32, d uint32, e uint32, f uint32, g uint32, h uint32, i uint32, j uint32, k uint32, l uint32) (result uint32)
+
+	// AllocationsBalanced represents the caller-defined, exported function "allocations-balanced".
+	//
+	//	allocations-balanced: func() -> bool
+	AllocationsBalanced func() (result bool)
 }

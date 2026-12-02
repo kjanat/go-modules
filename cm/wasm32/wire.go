@@ -1,7 +1,9 @@
 //go:build wasip1 && wasm && !tinygo
 
 // Package wasm32 converts between standard Go values and the memory32
-// Canonical ABI. It is used by generated bindings.
+// Canonical ABI. It is used by generated bindings. Wire helpers assume valid
+// canonical memory, including live in-bounds addresses, the correct layout
+// and alignment, and enough space for every load or store.
 package wasm32
 
 import (
@@ -37,14 +39,16 @@ func allocate(size, align uint32) ([]byte, uint32) {
 func Load[T any](addr uint32) T         { return *cm.U32ToPointer[T](addr) }
 func Store[T any](addr uint32, value T) { *cm.U32ToPointer[T](addr) = value }
 
-var allocations = struct {
+// The wasip1 guest has a single Wasm thread. Pin every input-table access
+// so the allocator cannot contend with a goroutine that releases input.
+// Result retention can allocate normally and has a separate lock that
+// cabi_realloc never takes.
+var inputAllocations = make(map[uint32][]byte)
+
+var resultAllocations = struct {
 	sync.Mutex
-	in  map[uint32][]byte
-	out map[uint32]*Arena
-}{
-	in:  make(map[uint32][]byte),
-	out: make(map[uint32]*Arena),
-}
+	arenas map[uint32]*Arena
+}{arenas: make(map[uint32]*Arena)}
 
 var runtimeReady bool
 
@@ -68,49 +72,71 @@ func setMonotonicClockPaused(paused bool)
 //go:wasmexport cabi_realloc
 func realloc(addr, oldSize, align, size uint32) uint32 {
 	if !runtimeReady {
-		ptr := uintptr(sbrk(uintptr(size) + uintptr(align) - 1))
-		return uint32((ptr + uintptr(align) - 1) &^ (uintptr(align) - 1))
+		return reallocStartup(addr, oldSize, align, size)
 	}
-	// The canonical ABI prohibits leaving the component from realloc.
-	// Prevent GC assistance and service monotonic clock reads in the adapter.
+	// The canonical ABI prohibits reentering the component while realloc
+	// runs. Prevent GC assistance and service clock reads in the adapter.
 	procPin()
-	setMonotonicClockPaused(true)
 	defer procUnpin()
+	setMonotonicClockPaused(true)
 	defer setMonotonicClockPaused(false)
-	allocations.Lock()
-	defer allocations.Unlock()
 	if size == 0 {
-		delete(allocations.in, addr)
+		delete(inputAllocations, addr)
 		return 0
 	}
 	buf, next := allocate(size, align)
-	if addr != 0 {
-		copy(unsafe.Slice(cm.U32ToPointer[byte](next), size),
-			unsafe.Slice(cm.U32ToPointer[byte](addr), min(oldSize, size)))
-		delete(allocations.in, addr)
-	}
-	allocations.in[next] = buf
+	copyReallocation(next, addr, min(oldSize, size))
+	delete(inputAllocations, addr)
+	inputAllocations[next] = buf
 	return next
 }
 
+// The startup region is monotonic and stays reserved for the lifetime of the
+// instance. Even before Go's heap is ready, resizing must preserve bytes and
+// a zero-size request must return zero.
+func reallocStartup(addr, oldSize, align, size uint32) uint32 {
+	if size == 0 {
+		return 0
+	}
+	ptr := uintptr(sbrk(uintptr(size) + uintptr(align) - 1))
+	if ptr == 0 {
+		return 0
+	}
+	next := uint32((ptr + uintptr(align) - 1) &^ (uintptr(align) - 1))
+	copyReallocation(next, addr, min(oldSize, size))
+	return next
+}
+
+func copyReallocation(next, addr, size uint32) {
+	if addr != 0 && size != 0 {
+		copy(unsafe.Slice(cm.U32ToPointer[byte](next), size),
+			unsafe.Slice(cm.U32ToPointer[byte](addr), size))
+	}
+}
+
 // ReleaseInput drops the host allocation after it has been decoded.
+// Empty and untracked addresses have no allocation to release.
 func ReleaseInput(addr uint32) {
-	allocations.Lock()
-	delete(allocations.in, addr)
-	allocations.Unlock()
+	procPin()
+	delete(inputAllocations, addr)
+	procUnpin()
 }
 
-// RetainResult keeps a result alive until the canonical post-return call.
+// RetainResult keeps a completed arena alive until the canonical post-return call.
 func (a *Arena) RetainResult(addr uint32) {
-	allocations.Lock()
-	allocations.out[addr] = a
-	allocations.Unlock()
+	resultAllocations.Lock()
+	defer resultAllocations.Unlock()
+	if _, exists := resultAllocations.arenas[addr]; exists {
+		panic("canonical ABI result already retained")
+	}
+	resultAllocations.arenas[addr] = a
 }
 
+// ReleaseResult drops a retained result. Releasing an unknown address is a no-op.
 func ReleaseResult(addr uint32) {
-	allocations.Lock()
-	delete(allocations.out, addr)
-	allocations.Unlock()
+	resultAllocations.Lock()
+	delete(resultAllocations.arenas, addr)
+	resultAllocations.Unlock()
 }
 
 func LoadString(addr uint32) string {
@@ -139,6 +165,9 @@ func StoreString(a *Arena, addr uint32, value string) {
 
 func LoadSequence[T any](addr, stride uint32, load func(uint32) T) []T {
 	data, count := Load[uint32](addr), Load[uint32](addr+4)
+	if uint64(data)+uint64(count)*uint64(stride) > 1<<32 {
+		panic("canonical ABI sequence exceeds memory32")
+	}
 	values := make([]T, count)
 	for i := range values {
 		values[i] = load(data + uint32(i)*stride)

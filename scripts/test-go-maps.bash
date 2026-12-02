@@ -24,7 +24,7 @@ WIT
 
 build_component() {
 	local world=$1 guest=$2
-	GOWORK=off GOOS=wasip1 GOARCH=wasm "$go_bin" -C "$tests_dir" build -ldflags=-checklinkname=0 \
+	GOWORK=off GOOS=wasip1 GOARCH=wasm "$go_bin" -C "$tests_dir" build -tags=wasm32test -ldflags=-checklinkname=0 \
 		-buildmode=c-shared -o "$scratch/$guest.core.wasm" "./guest/maps-go/$guest"
 	wasm-tools component embed --world "$world" "$scratch/maps.wit" \
 		"$scratch/$guest.core.wasm" -o "$scratch/$guest.embedded.wasm"
@@ -39,10 +39,27 @@ wasm-tools validate --features all "$scratch/linked.wasm"
 
 check() {
 	local component=$1 invocation=$2 expected=$3 actual
-	actual=$(wasmtime run -W component-model-map=y --invoke "$invocation" "$scratch/$component.wasm")
+	actual=$(wasmtime run -W component-model-map=y,timeout=30s --invoke "$invocation" "$scratch/$component.wasm")
 	printf '%s => %s\n' "$invocation" "$actual"
 	[[ "$actual" == "$expected" ]]
 }
 check provider 'named-roundtrip({"x": 1, "x": 2})' '{"x": 2}'
 check provider 'same-roundtrip({})' '{}'
 check linked 'check()' 42
+
+# Drive the provider with an independently authored memory32 layout.
+wasm-tools parse "$tests_dir/guest/maps-go/indirect.wat" -o "$scratch/indirect.core.wasm"
+wasm-tools component embed --world consumer "$scratch/maps.wit" \
+	"$scratch/indirect.core.wasm" -o "$scratch/indirect.embedded.wasm"
+wasm-tools component new "$scratch/indirect.embedded.wasm" -o "$scratch/indirect.wasm"
+wasm-tools compose "$scratch/indirect.wasm" -d "$scratch/provider.wasm" -o "$scratch/indirect-linked.wasm"
+check indirect-linked 'check()' 42
+
+# A canonical call that traps must be abandoned. The provider checks that
+# input ownership was already released before this intentional user panic.
+if wasmtime run -W component-model-map=y,timeout=30s --invoke 'anonymous-param({"key": 0})' \
+	"$scratch/provider.wasm" >"$scratch/trap.log" 2>&1; then
+	echo 'anonymous-param unexpectedly returned after a user trap' >&2
+	exit 1
+fi
+grep -F 'intentional user trap after input reclamation' "$scratch/trap.log"

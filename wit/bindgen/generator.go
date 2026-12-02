@@ -779,7 +779,11 @@ func (g *generator) recordRep(file *gen.File, dir wit.Direction, r *wit.Record, 
 			b.WriteRune('\n')
 		}
 		b.WriteString(formatDocComments(f.Docs.Contents, false))
-		stringio.Write(&b, fieldName(f.Name, exported), " ", g.typeRep(file, dir, f.Type), " `json:\"", f.Name, "\"`\n")
+		stringio.Write(&b, fieldName(f.Name, exported), " ", g.typeRep(file, dir, f.Type))
+		if exported {
+			stringio.Write(&b, " `json:\"", f.Name, "\"`")
+		}
+		b.WriteByte('\n')
 	}
 	b.WriteRune('}')
 	return b.String()

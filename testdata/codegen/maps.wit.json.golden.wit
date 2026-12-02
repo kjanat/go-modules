@@ -8,10 +8,14 @@ interface maps {
 		labels: map<string, string>,
 		counts: names,
 	}
+	flags rights { read, write, execute }
 	variant entry {
 		empty,
 		tags(map<u32, list<string>>),
 		wide(tuple<u64, u64, u64>),
+		real(f32),
+		delta(s8),
+		access(rights),
 	}
 	named-roundtrip: func(x: names) -> names;
 	same-roundtrip: func(x: same) -> same;
@@ -23,6 +27,8 @@ interface maps {
 	mixed-result-roundtrip: func(x: mixed-result) -> mixed-result;
 	record-map: func(x: config) -> config;
 	variant-map: func(x: entry) -> entry;
+	wide-params: func(x: names, factor: f32, offset: s8, access: rights, a: u32, b: u32, c: u32, d: u32, e: u32, f: u32, g: u32, h: u32, i: u32, j: u32, k: u32, l: u32) -> u32;
+	allocations-balanced: func() -> bool;
 }
 
 world the-maps {

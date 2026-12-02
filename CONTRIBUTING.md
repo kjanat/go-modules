@@ -4,7 +4,11 @@ This project welcomes contributions for bug fixes, documentation updates, and ne
 
 ## Development
 
-Developing and testing this package requires an up-to-date installation of [Go](https://go.dev), [TinyGo](https://tinygo.org), [Wasmtime](https://wasmtime.dev), and [wasm-tools](https://crates.io/crates/wasm-tools).
+Developing and testing this package requires [Go](https://go.dev), [TinyGo](https://tinygo.org), [Wasmtime](https://wasmtime.dev), and [wasm-tools](https://crates.io/crates/wasm-tools). Use the versions in `mise.toml` and `go.work`.
+
+Fixture regeneration uses the standalone `wasm-tools` CLI at the version
+recorded in `internal/wasmtools/embedded-release`. The WIT round-trip test
+feeds those fixtures through the embedded guest to check parser compatibility.
 
 ## Testing
 
