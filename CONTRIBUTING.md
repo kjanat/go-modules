@@ -4,7 +4,7 @@ This project welcomes contributions for bug fixes, documentation updates, and ne
 
 ## Development
 
-Developing and testing this package requires [Go](https://go.dev), [TinyGo](https://tinygo.org), [Wasmtime](https://wasmtime.dev), and [wasm-tools](https://crates.io/crates/wasm-tools). Use the versions in `mise.toml` and `go.work`.
+Developing and testing this package requires [Go](https://go.dev), [TinyGo](https://tinygo.org), [Wasmtime](https://wasmtime.dev), and [wasm-tools](https://crates.io/crates/wasm-tools). Use the versions in `mise.toml` and `go.work`. TinyGo 0.45 requires Go 1.26 or newer.
 
 `mise run golden` uses the upstream `wasm-tools` CLI installed by mise, currently
 1.263.0. The WIT round-trip test checks those fixtures with the embedded kjanat
@@ -25,7 +25,7 @@ Testing with WebAssembly (`wasip1`) requires an installation of [`go_wasip1_wasm
 ```console
 GOARCH=wasm GOOS=wasip1 go test ./...
 GOARCH=wasm GOOS=wasip1 tinygo test ./...
-tinygo test -target=wasip2 ./... # requires TinyGo 0.33.0 or later
+tinygo test -target=wasip2 ./...
 ```
 
 The [testdata](./testdata) directory contains tests that validate the round-trip parsing and re-serialization of WIT files back into WIT. To rebuild the test files, run `mise run golden`. This will reregenerate the JSON intermediate representation and the equivalent `*.golden.wit` files.

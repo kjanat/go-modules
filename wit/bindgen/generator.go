@@ -5,30 +5,23 @@ package bindgen
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"go/token"
 	"io"
-	"io/fs"
 	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
 	"strings"
-	"testing/fstest"
-	"time"
 
 	"github.com/kjanat/go-modules/internal/codec"
 	"github.com/kjanat/go-modules/internal/go/gen"
 	"github.com/kjanat/go-modules/internal/stringio"
-	"github.com/kjanat/go-modules/internal/wasm"
-	"github.com/kjanat/go-modules/internal/wasmtools"
 	"github.com/kjanat/go-modules/wit"
 	"github.com/kjanat/go-modules/wit/logging"
 	"github.com/kjanat/go-modules/wit/ordered"
-	"github.com/kjanat/wazero/sys"
 	"go.bytecodealliance.org/cm"
 )
 
@@ -134,8 +127,6 @@ type generator struct {
 	// lowering and lifting functions for defined types.
 	lowerFunctions map[typeUse]function
 	liftFunctions  map[typeUse]function
-
-	wasmTools *wasmtools.Instance
 }
 
 func newGenerator(res *wit.Resolve, opts ...Option) (*generator, error) {
@@ -200,11 +191,6 @@ func newGenerator(res *wit.Resolve, opts ...Option) (*generator, error) {
 		g.world = first
 	}
 
-	// Instantiate a wasm-tools instance.
-	g.wasmTools, err = wasmtools.New(context.Background())
-	if err != nil {
-		return nil, err
-	}
 	return g, nil
 }
 
@@ -2118,7 +2104,6 @@ func (g *generator) defineExportedFunction(decl *funcDecl) error {
 	wasmFile := decl.wasmFunc.file
 
 	stringio.Write(wasmFile, "//go:wasmexport ", decl.linkerName, "\n")
-	stringio.Write(wasmFile, "//export ", decl.linkerName, "\n") // TODO: remove this once TinyGo supports go:wasmexport.
 	stringio.Write(wasmFile, "func ", decl.wasmFunc.name, g.functionSignature(wasmFile, decl.wasmFunc))
 
 	// Emit function body
@@ -2508,79 +2493,24 @@ func (g *generator) newPackage(w *wit.World, i *wit.Interface, name string) (*ge
 	g.exportScopes[owner] = gen.NewScope(nil)
 	pkg.DeclareName("Exports")
 
-	// Write a WebAssembly file that includes a custom section
-	// with a name prefixed with "component-type". The contents are the
-	// Component Model definition for a world that encapsulates the
-	// Component Model types and functions imported into and/or exported
-	// from this Go package.
-	{
-		// Synthesize a unique-ish name
+	if g.opts.generateWIT {
 		worldID := w.Package.Name
 		worldID.Extension = "WORLD-" + w.Name
 		if i != nil {
 			worldID.Extension += "-INTERFACE-" + name
 		}
-		worldName := worldID.String()
-		worldName = replacer.Replace(worldName)
-		// libFile := pkg.File("lib" + worldName + ".a")
+		worldName := replacer.Replace(worldID.String())
 
-		// Generate wasm file
 		res, world := synthesizeWorld(g.res, w, worldName)
 		witText := res.WIT(wit.Filter(world, i), "")
-		world.Package.Worlds.Delete(worldName) // Undo mutation
-		if g.opts.generateWIT {
-			witFile := g.witFileFor(owner)
-			witFile.WriteString(witText)
-		}
-		content, err := g.componentEmbed(witText)
-		if err != nil {
-			g.opts.logger.Errorf("Generated WIT for custom section:\n%s\n\n", witText)
-			return nil, err
-		}
-		componentType := &wasm.CustomSection{
-			Name:     "component-type:" + worldName,
-			Contents: content,
-		}
-		if false {
-			sysoFile := pkg.File(path.Base(pkg.Path) + ".wasm.syso")
-			wasm.Write(sysoFile, []wasm.Section{&wasm.LinkingSection{}, componentType})
-		}
-
-		// Write Cgo file
-		// cgoFile := g.cgoFileFor(owner)
-		// stringio.Write(cgoFile, "// #cgo LDFLAGS: -L. -l", lib, "\n")
-		// stringio.Write(cgoFile, "import \"C\"\n")
+		world.Package.Worlds.Delete(worldName)
+		g.witFileFor(owner).WriteString(witText)
 	}
 
 	return pkg, nil
 }
 
 var replacer = strings.NewReplacer("/", "-", ":", "-", "@", "-v", ".", "", "%", "")
-
-// componentEmbed runs generated WIT through wasm-tools to generate a wasm file with a component-type custom section.
-func (g *generator) componentEmbed(witData string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	// TODO: --all-features?
-	filename := "component.wit"
-	args := []string{"component", "embed", "--only-custom", "--all-features", filename}
-	fsMap := map[string]fs.FS{
-		"": fstest.MapFS{
-			filename: &fstest.MapFile{Data: []byte(witData)},
-		},
-	}
-	stdout := &bytes.Buffer{}
-	stderr := &bytes.Buffer{}
-	err := g.wasmTools.Run(ctx, nil, stdout, stderr, fsMap, args...)
-	if err != nil {
-		if _, ok := err.(*sys.ExitError); ok {
-			return nil, fmt.Errorf("wasm-tools: %s", stderr.String())
-		}
-		return nil, fmt.Errorf("wasm-tools: %w", err)
-	}
-	return stdout.Bytes(), err
-}
 
 func synthesizeWorld(r *wit.Resolve, w *wit.World, name string) (*wit.Resolve, *wit.World) {
 	w = w.Clone()
