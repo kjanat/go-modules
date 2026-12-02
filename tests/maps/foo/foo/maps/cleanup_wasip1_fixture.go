@@ -7,6 +7,7 @@ import (
 	"math"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/kjanat/go-modules/cm"
 	"github.com/kjanat/go-modules/cm/wasm32"
@@ -26,13 +27,7 @@ func CheckPanickedExportForTest() {
 		// The first count overflows memory32. The second input is never read.
 		wasmexport_RecordMap_memory32(first, math.MaxUint32, later, 1)
 	})
-	for attempt := 0; attempt < 20 && len(collected) < 2; attempt++ {
-		runtime.GC()
-		runtime.Gosched()
-	}
-	if len(collected) != 2 {
-		panic("export argument buffers remained rooted after panic")
-	}
+	waitForBufferFinalizers(collected, "export argument buffers remained rooted after panic")
 
 	original := Exports.RecordMap
 	defer func() { Exports.RecordMap = original }()
@@ -77,12 +72,9 @@ func checkNonMapExportCleanup() {
 			wasm32.Store(data+uint32(i), b)
 		}
 		result := wasmexport_LegacyStrings_memory32(header, 1)
-		for attempt := 0; attempt < 20 && len(collected) != 2; attempt++ {
-			runtime.GC()
-			runtime.Gosched()
-		}
-		if len(collected) != 2 || retained != "nested" {
-			panic("non-map arguments were retained or aliased")
+		waitForBufferFinalizers(collected, "non-map argument buffers remained rooted")
+		if retained != "nested" {
+			panic("saved non-map argument changed after its wire buffers were collected")
 		}
 		if value := wasm32.LoadString(wasm32.Load[uint32](result)); value != "nested" {
 			panic("non-map result lost its backing data before post-return")
@@ -90,6 +82,25 @@ func checkNonMapExportCleanup() {
 		wasmexport_LegacyStrings_memory32_post(result)
 		if in, out, bytesIn, bytesOut := wasm32.AllocationSnapshotForTest(); in != 0 || out != 0 || bytesIn != 0 || bytesOut != 0 {
 			panic("non-map export left canonical buffers rooted")
+		}
+	}
+}
+
+func waitForBufferFinalizers(collected <-chan struct{}, failure string) {
+	deadline := time.NewTimer(2 * time.Second)
+	defer deadline.Stop()
+	retry := time.NewTicker(10 * time.Millisecond)
+	defer retry.Stop()
+
+	runtime.GC()
+	for received := 0; received < 2; {
+		select {
+		case <-collected:
+			received++
+		case <-retry.C:
+			runtime.GC()
+		case <-deadline.C:
+			panic(fmt.Sprintf("%s: received %d of 2 finalizer notifications", failure, received))
 		}
 	}
 }
