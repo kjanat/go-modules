@@ -160,13 +160,14 @@
 			"automerge": false
 		},
 		{
-			"description": "Review the guest Rust toolchain once a month, with a full week for nightlies to settle",
+			"description": "Propose the newest published Rust nightly in the Monday update window",
 			"matchManagers": ["rust-toolchain"],
-			"schedule": ["* * 1 * *"],
+			"matchCurrentValue": "/^nightly-\\d{4}-\\d{2}-\\d{2}$/",
+			"schedule": ["* 6-23 * * 1"],
+			"updateNotScheduled": false,
 			"automerge": false,
 			"addLabels": ["dependencies: toolchain"],
-			"minimumReleaseAge": "7 days",
-			"minimumReleaseAgeBehaviour": "timestamp-required"
+			"minimumReleaseAge": null
 		},
 		{
 			"description": "Keep major versions out of routine PR queues until requested",
