@@ -21,8 +21,7 @@ jobs:
       - &checkout
         name: Checkout repo
         uses: actions/checkout@v7
-        with:
-          submodules: recursive
+        with: { submodules: recursive }
 
       - &mise
         name: Set up mise
@@ -32,12 +31,12 @@ jobs:
         name: Configure build cache paths
         shell: pwsh
         run: |
-          $cache = Join-Path $env:RUNNER_TEMP 'go-modules-cache'
+          $cache   = Join-Path $env:RUNNER_TEMP 'go-modules-cache'
           $scratch = Join-Path $env:RUNNER_TEMP 'go-modules-tmp'
           New-Item -ItemType Directory -Force -Path $cache, $scratch | Out-Null
 
           $wasmtimeConfig = Join-Path $scratch 'wasmtime-cache.toml'
-          $wasmtimeCache = Join-Path $cache 'wasmtime'
+          $wasmtimeCache  = Join-Path $cache 'wasmtime'
           @('[cache]', "directory = $(ConvertTo-Json -Compress -InputObject $wasmtimeCache)") |
             Set-Content -LiteralPath $wasmtimeConfig
 
@@ -53,11 +52,8 @@ jobs:
           ) >> $env:GITHUB_ENV
 
           # TinyGo derives its own cache path from os.UserCacheDir.
-          if ($IsWindows) {
-            "LOCALAPPDATA=$cache" >> $env:GITHUB_ENV
-          } else {
-            "XDG_CACHE_HOME=$cache" >> $env:GITHUB_ENV
-          }
+          $cp = $IsWindows ? "LOCALAPPDATA=$cache" : "XDG_CACHE_HOME=$cache"
+          echo $cp >> $env:GITHUB_ENV
 
       - &cache
         name: Cache Go, TinyGo, wazero and Wasmtime builds
@@ -79,7 +75,7 @@ jobs:
     name: ${{ matrix.task }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # A cold TinyGo WASI build can exceed five minutes on Windows.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && startsWith(matrix.task, 'test:tinygo:wasip') && 10 || 5 }}
+    timeout-minutes: ${{ case(startsWith('windows-', matrix.os) && startsWith(matrix.task, 'test:tinygo:wasip'), 10, 5) }}
     env:
       TASK: ${{ matrix.task }}
     strategy:
@@ -108,17 +104,13 @@ jobs:
             task: test:go:wasip1
     steps:
       - *checkout
-
       - *mise
-
       - *cache-paths
-
       - *cache
 
       - name: Run ${{ matrix.task }}
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+        env: { GH_TOKEN: "${{ github.token }}"}
         run: mise run $env:TASK
 
       - name: Verify repo is unchanged
