@@ -75,7 +75,7 @@ jobs:
     name: ${{ matrix.task }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     # A cold TinyGo WASI build can exceed five minutes on Windows.
-    timeout-minutes: ${{ case(startsWith('windows-', matrix.os) && startsWith(matrix.task, 'test:tinygo:wasip'), 10, 5) }}
+    timeout-minutes: ${{ case(startsWith(matrix.os, 'windows-') && startsWith(matrix.task, 'test:tinygo:wasip'), 10, 5) }}
     env: { TASK: "${{ matrix.task }}" }
     strategy:
       fail-fast: true
@@ -109,7 +109,7 @@ jobs:
 
       - name: Run ${{ matrix.task }}
         shell: pwsh
-        env: { GH_TOKEN: "${{ github.token }}"}
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: mise run $env:TASK
 
       - name: Verify repo is unchanged
