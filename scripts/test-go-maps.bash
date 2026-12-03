@@ -3,7 +3,8 @@ set -euo pipefail
 
 tests_dir=$(cd "$(dirname "$0")/../tests" && pwd)
 scratch=$(mktemp -d)
-trap 'rm -rf -- "$scratch"' EXIT
+overlay=
+trap 'rm -rf -- "$scratch"; if [[ -n "$overlay" ]]; then rm -rf -- "$overlay"; fi' EXIT
 
 adapter=${WASI_REACTOR_ADAPTER:-}
 go_bin=${WIT_MAP_TEST_GO:-go}
@@ -24,8 +25,9 @@ WIT
 
 build_component() {
 	local world=$1 guest=$2
+	shift 2
 	GOWORK=off GOOS=wasip1 GOARCH=wasm "$go_bin" -C "$tests_dir" build -tags=wasm32test -ldflags=-checklinkname=0 \
-		-buildmode=c-shared -o "$scratch/$guest.core.wasm" "./guest/maps-go/$guest"
+		-buildmode=c-shared -o "$scratch/$guest.core.wasm" "$@" "./guest/maps-go/$guest"
 	wasm-tools component embed --world "$world" "$scratch/maps.wit" \
 		"$scratch/$guest.core.wasm" -o "$scratch/$guest.embedded.wasm"
 	wasm-tools component new "$scratch/$guest.embedded.wasm" \
@@ -33,7 +35,15 @@ build_component() {
 }
 
 build_component the-maps provider
-build_component consumer consumer
+
+# Redirect just the raw record-map call in the generated import thunk. The
+# component adapter would otherwise supply only valid canonical results.
+overlay=$(mktemp -d "$tests_dir/.maps-test.XXXXXX")
+fixture=maps/foo/foo/maps/map_abi_wasip1.go
+sed 's/^\([[:space:]]*\)wasmimport_RecordMap_memory32(/\1recordMapImportForTest(/' \
+	"$tests_dir/$fixture" >"$overlay/record-map.go"
+printf '{"Replace":{"%s":"%s/record-map.go"}}\n' "$fixture" "${overlay##*/}" >"$overlay/overlay.json"
+build_component consumer consumer -overlay="${overlay##*/}/overlay.json"
 wasm-tools compose "$scratch/consumer.wasm" -d "$scratch/provider.wasm" -o "$scratch/linked.wasm"
 wasm-tools validate --features all "$scratch/linked.wasm"
 
@@ -55,8 +65,8 @@ wasm-tools component new "$scratch/indirect.embedded.wasm" -o "$scratch/indirect
 wasm-tools compose "$scratch/indirect.wasm" -d "$scratch/provider.wasm" -o "$scratch/indirect-linked.wasm"
 check indirect-linked 'check()' 42
 
-# Check that an uncaught Go panic still fails the component call. The linked
-# check above exercises recovery inside Go and verifies buffer reclamation.
+# This separate Wasmtime process checks the trap and its diagnostic. Recovery
+# and reuse in the linked check above take place within Go, before any trap.
 if wasmtime run -W component-model-map=y,timeout=30s --invoke 'anonymous-param({"key": 0})' \
 	"$scratch/provider.wasm" >"$scratch/trap.log" 2>&1; then
 	echo 'anonymous-param unexpectedly returned after a user trap' >&2

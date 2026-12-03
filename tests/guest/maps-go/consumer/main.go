@@ -16,6 +16,7 @@ import (
 func check() uint32 {
 	wasm32.StressReallocForTest()
 	wasm32.CheckWireBoundsForTest()
+	maps.CheckPanickedImportForTest()
 	assertAllocationsBalanced()
 	var result uint32
 	for i := range uint32(20) {

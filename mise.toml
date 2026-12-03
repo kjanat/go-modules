@@ -56,6 +56,7 @@ vet                         = { run = "go vet ./... ./cm/... ./tests/...", descr
     { task = "test:tinygo:wasip1" },
     { task = "test:tinygo:wasip2" },
     { task = "test:bindings:regenerated" },
+    { task = "test:maps:go" },
   ],
   description = "Run every WebAssembly suite"
 }
@@ -77,6 +78,7 @@ vet                         = { run = "go vet ./... ./cm/... ./tests/...", descr
     { task = "test:tinygo:wasip2" },
     { task = "test:bindings:standalone" },
     { task = "test:bindings:regenerated" },
+    { task = "test:maps:go" },
     { task = "wasm-tools:verify-release" },
   ],
   description = "Run every test suite"
