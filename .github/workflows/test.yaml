@@ -76,8 +76,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     # A cold TinyGo WASI build can exceed five minutes on Windows.
     timeout-minutes: ${{ case(startsWith('windows-', matrix.os) && startsWith(matrix.task, 'test:tinygo:wasip'), 10, 5) }}
-    env:
-      TASK: ${{ matrix.task }}
+    env: { TASK: "${{ matrix.task }}" }
     strategy:
       fail-fast: true
       matrix:
