@@ -21,27 +21,52 @@ jobs:
       - &checkout
         name: Checkout repo
         uses: actions/checkout@v7
-        with:
-          submodules: recursive
+        with: { submodules: recursive }
 
       - &mise
         name: Set up mise
         uses: kjanat/mise-action@v6
 
+      - &cache-paths
+        name: Configure build cache paths
+        shell: pwsh
+        run: |
+          $cache   = Join-Path $env:RUNNER_TEMP 'go-modules-cache'
+          $scratch = Join-Path $env:RUNNER_TEMP 'go-modules-tmp'
+          New-Item -ItemType Directory -Force -Path $cache, $scratch | Out-Null
+
+          $wasmtimeConfig = Join-Path $scratch 'wasmtime-cache.toml'
+          $wasmtimeCache  = Join-Path $cache 'wasmtime'
+          @('[cache]', "directory = $(ConvertTo-Json -Compress -InputObject $wasmtimeCache)") |
+            Set-Content -LiteralPath $wasmtimeConfig
+
+          @(
+            "GOCACHE=$(Join-Path $cache 'go-build')"
+            "GOMODCACHE=$(Join-Path $cache 'go-mod')"
+            "WASMTIME_CODEGEN_CACHE_CONFIG=$wasmtimeConfig"
+            # TinyGo 0.45 otherwise sets this alone and drops the host environment.
+            'WASMTIME_BACKTRACE_DETAILS=1'
+            "TMPDIR=$scratch"
+            "TMP=$scratch"
+            "TEMP=$scratch"
+          ) >> $env:GITHUB_ENV
+
+          # TinyGo derives its own cache path from os.UserCacheDir.
+          $cp = $IsWindows ? "LOCALAPPDATA=$cache" : "XDG_CACHE_HOME=$cache"
+          echo $cp >> $env:GITHUB_ENV
+
       - &cache
-        name: Cache Go, TinyGo and wazero builds
+        name: Cache Go, TinyGo, wazero and Wasmtime builds
         uses: actions/cache@v6
         with:
           path: |
-            ~/.cache/go-build
-            ~/.cache/tinygo
-            ~/AppData/Local/go-build
-            ~/AppData/Local/tinygo
-            ~/go/pkg/mod
-            ~/AppData/Local/Temp/github.com/kjanat/go-modules@*
-            /tmp/github.com/kjanat/go-modules@*
-          key: build-${{ runner.os }}-${{ github.job }}-${{ strategy.job-index }}-${{ hashFiles('**/go.sum', 'mise.toml', 'internal/wasmtools/wasm-tools.wasm.gz') }}
-          restore-keys: build-${{ runner.os }}-${{ github.job }}-${{ strategy.job-index }}-
+            ${{ runner.temp }}/go-modules-cache/go-build
+            ${{ runner.temp }}/go-modules-cache/go-mod
+            ${{ runner.temp }}/go-modules-cache/tinygo
+            ${{ runner.temp }}/go-modules-cache/wasmtime
+            ${{ runner.temp }}/go-modules-tmp/github.com/kjanat/go-modules@*
+          key: build-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.TASK || github.job }}-${{ hashFiles('mise.toml', 'go.work') }}-${{ hashFiles('.github/workflows/test.yaml', '**/go.mod', '**/go.sum', 'go.work.sum', 'internal/wasmtools/wasm-tools.wasm.gz') }}
+          restore-keys: build-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.TASK || github.job }}-${{ hashFiles('mise.toml', 'go.work') }}-
 
       - name: Vet Go code
         run: mise run vet
@@ -49,7 +74,9 @@ jobs:
   test:
     name: ${{ matrix.task }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    # A cold TinyGo WASI build can exceed five minutes on Windows.
+    timeout-minutes: ${{ case(startsWith(matrix.os, 'windows-') && startsWith(matrix.task, 'test:tinygo:wasip'), 10, 5) }}
+    env: { TASK: "${{ matrix.task }}" }
     strategy:
       fail-fast: true
       matrix:
@@ -76,16 +103,13 @@ jobs:
             task: test:go:wasip1
     steps:
       - *checkout
-
       - *mise
-
+      - *cache-paths
       - *cache
 
       - name: Run ${{ matrix.task }}
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TASK: ${{ matrix.task }}
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: mise run $env:TASK
 
       - name: Verify repo is unchanged
