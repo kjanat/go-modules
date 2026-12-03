@@ -45,6 +45,8 @@ jobs:
             "GOCACHE=$(Join-Path $cache 'go-build')"
             "GOMODCACHE=$(Join-Path $cache 'go-mod')"
             "WASMTIME_CODEGEN_CACHE_CONFIG=$wasmtimeConfig"
+            # TinyGo 0.45 otherwise sets this alone and drops the host environment.
+            'WASMTIME_BACKTRACE_DETAILS=1'
             "TMPDIR=$scratch"
             "TMP=$scratch"
             "TEMP=$scratch"
@@ -67,7 +69,7 @@ jobs:
             ${{ runner.temp }}/go-modules-cache/tinygo
             ${{ runner.temp }}/go-modules-cache/wasmtime
             ${{ runner.temp }}/go-modules-tmp/github.com/kjanat/go-modules@*
-          key: build-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.TASK || github.job }}-${{ hashFiles('mise.toml', 'go.work') }}-${{ hashFiles('**/go.mod', '**/go.sum', 'go.work.sum', 'internal/wasmtools/wasm-tools.wasm.gz') }}
+          key: build-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.TASK || github.job }}-${{ hashFiles('mise.toml', 'go.work') }}-${{ hashFiles('.github/workflows/test.yaml', '**/go.mod', '**/go.sum', 'go.work.sum', 'internal/wasmtools/wasm-tools.wasm.gz') }}
           restore-keys: build-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.TASK || github.job }}-${{ hashFiles('mise.toml', 'go.work') }}-
 
       - name: Vet Go code
