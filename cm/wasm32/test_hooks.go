@@ -7,7 +7,8 @@ import (
 	"runtime"
 )
 
-// AllocationSnapshotForTest reports the buffers rooted by both ownership tables.
+// AllocationSnapshotForTest reports pending input and retained result allocations.
+// Batches owned by individual wrappers are outside these tables.
 func AllocationSnapshotForTest() (inputs, results int, inputBytes, resultBytes uint64) {
 	resultAllocations.Lock()
 	defer resultAllocations.Unlock()
@@ -145,31 +146,53 @@ func expectWirePanic(want string, f func()) {
 // WatchExportBufferForTest allocates an input and observes when its Go root dies.
 func WatchExportBufferForTest(collect chan<- struct{}) uint32 {
 	addr := reallocExport(0, 0, 4, 96)
-	buf := exportInputs.buffers[addr]
-	runtime.SetFinalizer(&buf[0], func(*byte) { collect <- struct{}{} })
+	watchBufferForTest(exportInputs.buffers[addr], collect)
 	return addr
+}
+
+// WatchImportBufferForTest allocates a return buffer in the current import scope.
+func WatchImportBufferForTest(collect chan<- struct{}) uint32 {
+	if importInputs == nil {
+		panic("generated import did not establish an input scope")
+	}
+	addr := reallocImport(0, 0, 4, 96)
+	watchBufferForTest(importInputs.buffers[addr], collect)
+	return addr
+}
+
+func watchBufferForTest(buf []byte, collect chan<- struct{}) {
+	runtime.SetFinalizer(&buf[0], func(*byte) { collect <- struct{}{} })
+}
+
+// CheckEnclosingImportForTest verifies that run restores the enclosing scope and its data.
+func CheckEnclosingImportForTest(run func()) {
+	var outer Inputs
+	previous := outer.BeginImport()
+	defer EndImport(previous)
+	defer outer.Release()
+	unrelated := reallocImport(0, 0, 4, 96)
+	Store(unrelated, uint32(42))
+	run()
+	if importInputs != &outer || len(outer.buffers) != 1 || Load[uint32](unrelated) != 42 {
+		panic("generated import disturbed its enclosing scope")
+	}
 }
 
 // CheckImportCleanupForTest simulates a panic halfway through lifting imported results.
 func CheckImportCleanupForTest() {
-	var outer Inputs
-	previous := outer.BeginImport()
-	defer EndImport(previous)
-	unrelated := reallocImport(0, 0, 4, 96)
-	Store(unrelated, uint32(42))
-
-	var inputs Inputs
-	expectWirePanic("canonical ABI sequence exceeds memory32", func() {
-		defer inputs.Release()
-		lowerImportForTest(&inputs)
-		for addr := range inputs.buffers {
-			LoadSequence(addr, 4, Load[uint32])
+	CheckEnclosingImportForTest(func() {
+		var inputs Inputs
+		expectWirePanic("canonical ABI sequence exceeds memory32", func() {
+			defer inputs.Release()
+			lowerImportForTest(&inputs)
+			for addr := range inputs.buffers {
+				LoadSequence(addr, 4, Load[uint32])
+			}
+		})
+		if len(inputs.buffers) != 0 {
+			panic("panicked import leaked inputs")
 		}
 	})
-	if len(inputs.buffers) != 0 || importInputs != &outer || len(outer.buffers) != 1 || Load[uint32](unrelated) != 42 {
-		panic("panicked import leaked inputs or disturbed its enclosing scope")
-	}
-	outer.Release()
 }
 
 //go:nosplit

@@ -13,6 +13,51 @@ import (
 	"github.com/kjanat/go-modules/cm/wasm32"
 )
 
+// The integration build redirects the generated record-map thunk here.
+var recordMapResultForTest func(uint32)
+
+func recordMapImportForTest(labels, labelCount, counts, countCount, result uint32) {
+	if recordMapResultForTest != nil {
+		recordMapResultForTest(result)
+		return
+	}
+	wasmimport_RecordMap_memory32(labels, labelCount, counts, countCount, result)
+}
+
+// CheckPanickedImportForTest exercises the generated RecordMap lift with one
+// valid field followed by a malformed field, then calls the real provider.
+func CheckPanickedImportForTest() {
+	collected := make(chan struct{}, 2)
+	wasm32.CheckEnclosingImportForTest(func() {
+		recordMapResultForTest = func(result uint32) {
+			labels := wasm32.WatchImportBufferForTest(collected)
+			counts := wasm32.WatchImportBufferForTest(collected)
+			// The decoder reads the valid map pair before rejecting the counts
+			// span. It never dereferences the counts buffer.
+			wasm32.Store(result, labels)
+			wasm32.Store(result+4, uint32(1))
+			wasm32.Store(result+8, counts)
+			wasm32.Store(result+12, uint32(math.MaxUint32))
+		}
+		defer func() { recordMapResultForTest = nil }()
+		expectBindingPanic("canonical ABI sequence exceeds memory32", func() { RecordMap(Config{}) })
+	})
+	waitForBufferFinalizers(collected, "decoded and unread import buffers remained rooted after panic")
+
+	wasm32.CheckEnclosingImportForTest(func() {
+		result := RecordMap(Config{
+			Labels: cm.ToMap(map[string]string{"label": "recovered"}),
+			Counts: Names(cm.ToMap(map[string]uint32{"count": 42})),
+		})
+		if label, ok := result.Labels.Get("label"); !ok || label != "recovered" {
+			panic("generated import failed to lift a label after recovery")
+		}
+		if count, ok := result.Counts.Get("count"); !ok || count != 42 {
+			panic("generated import failed to lift a count after recovery")
+		}
+	})
+}
+
 // CheckPanickedExportForTest drives the generated core wrapper directly so Go
 // can catch each panic before it crosses the WebAssembly boundary.
 func CheckPanickedExportForTest() {
@@ -23,7 +68,7 @@ func CheckPanickedExportForTest() {
 	collected := make(chan struct{}, 2)
 	first := wasm32.WatchExportBufferForTest(collected)
 	later := wasm32.WatchExportBufferForTest(collected)
-	expectExportPanic("canonical ABI sequence exceeds memory32", func() {
+	expectBindingPanic("canonical ABI sequence exceeds memory32", func() {
 		// The first count overflows memory32. The second input is never read.
 		wasmexport_RecordMap_memory32(first, math.MaxUint32, later, 1)
 	})
@@ -32,14 +77,14 @@ func CheckPanickedExportForTest() {
 	original := Exports.RecordMap
 	defer func() { Exports.RecordMap = original }()
 	Exports.RecordMap = func(Config) Config { panic("user callback failed") }
-	expectExportPanic("user callback failed", func() { wasmexport_RecordMap_memory32(0, 0, 0, 0) })
+	expectBindingPanic("user callback failed", func() { wasmexport_RecordMap_memory32(0, 0, 0, 0) })
 	Exports.RecordMap = func(Config) Config {
 		return Config{
 			Labels: cm.ToMap(map[string]string{"nested": "already lowered"}),
 			Counts: cm.LiftMap[Names]((*cm.Tuple[string, uint32])(nil), 1),
 		}
 	}
-	expectExportPanic("unsafe.Slice", func() { wasmexport_RecordMap_memory32(0, 0, 0, 0) })
+	expectBindingPanic("unsafe.Slice", func() { wasmexport_RecordMap_memory32(0, 0, 0, 0) })
 
 	if in, out, inBytes, outBytes := wasm32.AllocationSnapshotForTest(); in != 0 || out != 0 || inBytes != 0 || outBytes != 0 {
 		panic("failed export left canonical buffers rooted")
@@ -105,10 +150,10 @@ func waitForBufferFinalizers(collected <-chan struct{}, failure string) {
 	}
 }
 
-func expectExportPanic(want string, f func()) {
+func expectBindingPanic(want string, f func()) {
 	defer func() {
 		if got := recover(); got == nil || !strings.Contains(fmt.Sprint(got), want) {
-			panic(fmt.Sprintf("generated export panic = %v, want %q", got, want))
+			panic(fmt.Sprintf("generated binding panic = %v, want %q", got, want))
 		}
 	}()
 	f()
