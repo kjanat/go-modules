@@ -5,6 +5,7 @@ package oci
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -38,7 +39,7 @@ func PullWIT(ctx context.Context, path string) ([]byte, error) {
 	return pullWIT(ctx, regclient.New(), r)
 }
 
-func pullWIT(ctx context.Context, rc *regclient.RegClient, r ref.Ref) ([]byte, error) {
+func pullWIT(ctx context.Context, rc *regclient.RegClient, r ref.Ref) (data []byte, err error) {
 	defer rc.Close(ctx, r)
 
 	m, err := rc.ManifestGet(ctx, r)
@@ -69,7 +70,13 @@ func pullWIT(ctx context.Context, rc *regclient.RegClient, r ref.Ref) ([]byte, e
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch blob: %w", ctxerr.Join(ctx, err))
 	}
-	defer rdr.Close()
+	defer func() {
+		// The reader validates the blob's digest and size on Close.
+		if closeErr := rdr.Close(); closeErr != nil {
+			data = nil
+			err = ctxerr.Join(ctx, errors.Join(err, fmt.Errorf("failed to close blob: %w", closeErr)))
+		}
+	}()
 
 	// Read the blob content into a buffer
 	var buf bytes.Buffer
