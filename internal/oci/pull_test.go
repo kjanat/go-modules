@@ -4,7 +4,9 @@ package oci
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +19,58 @@ import (
 	"github.com/regclient/regclient/types/errs"
 	"github.com/regclient/regclient/types/ref"
 )
+
+func TestPullWITBlobValidation(t *testing.T) {
+	const mediaType = "application/vnd.oci.image.manifest.v1+json"
+	const content = "package test:good;"
+	digest := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(content)))
+	for _, tc := range []struct {
+		name    string
+		body    string
+		size    int
+		wantErr error
+	}{
+		{"valid blob", content, len(content), nil},
+		{"digest mismatch", "package test:next;", len(content), errs.ErrDigestMismatch},
+		{"short blob with matching digest", content, len(content) + 1, errs.ErrShortRead},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/v2/test/wit/manifests/v1":
+					w.Header().Set("Content-Type", mediaType)
+					fmt.Fprintf(w, `{
+						"schemaVersion":2,"mediaType":%q,
+						"config":{"mediaType":"application/vnd.oci.empty.v1+json","digest":%q,"size":2},
+						"layers":[{"mediaType":"application/octet-stream","digest":%q,"size":%d}]
+					}`, mediaType, digest, digest, tc.size)
+				case "/v2/test/wit/blobs/" + digest:
+					// Stream without Content-Length so validation checks the bytes read.
+					w.WriteHeader(http.StatusOK)
+					w.(http.Flusher).Flush()
+					io.WriteString(w, tc.body)
+				default:
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+			r, err := ref.New(strings.TrimPrefix(server.URL, "https://") + "/test/wit:v1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Let the short response reach EOF without a range retry.
+			rc := regclient.New(regclient.WithRegOpts(reg.WithHTTPClient(server.Client()), reg.WithRetryLimit(1)))
+			data, err := pullWIT(t.Context(), rc, r)
+			if tc.wantErr != nil {
+				if data != nil || !errors.Is(err, tc.wantErr) {
+					t.Fatalf("pullWIT() = (%q, %v), want no bytes and %v", data, err, tc.wantErr)
+				}
+			} else if err != nil || string(data) != content {
+				t.Fatalf("pullWIT() = (%q, %v), want %q", data, err, content)
+			}
+		})
+	}
+}
 
 func TestPullWITCancelledDuringRegistryResponse(t *testing.T) {
 	const mediaType = "application/vnd.oci.image.manifest.v1+json"
