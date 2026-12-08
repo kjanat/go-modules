@@ -32,7 +32,7 @@ func TestPullWITBlobValidation(t *testing.T) {
 	}{
 		{"valid blob", content, len(content), nil},
 		{"digest mismatch", "package test:next;", len(content), errs.ErrDigestMismatch},
-		{"size mismatch", content, len(content) - 1, errs.ErrSizeLimitExceeded},
+		{"short blob with matching digest", content, len(content) + 1, errs.ErrShortRead},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +58,8 @@ func TestPullWITBlobValidation(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			rc := regclient.New(regclient.WithRegOpts(reg.WithHTTPClient(server.Client())))
+			// Let the short response reach EOF without a range retry.
+			rc := regclient.New(regclient.WithRegOpts(reg.WithHTTPClient(server.Client()), reg.WithRetryLimit(1)))
 			data, err := pullWIT(t.Context(), rc, r)
 			if tc.wantErr != nil {
 				if data != nil || !errors.Is(err, tc.wantErr) {
