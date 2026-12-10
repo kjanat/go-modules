@@ -28,7 +28,7 @@ func AllocationSnapshotForTest() (inputs, results int, inputBytes, resultBytes u
 			resultBytes += uint64(len(buf))
 		}
 	}
-	return
+	return inputs, results, inputBytes, resultBytes
 }
 
 // StressReallocForTest exercises the callback with live roots and GC pressure.

@@ -5,7 +5,6 @@ package main
 import (
 	"runtime"
 	"slices"
-
 	"tests/maps/foo/foo/maps"
 
 	"github.com/kjanat/go-modules/cm"

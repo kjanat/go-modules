@@ -1,7 +1,13 @@
 #:schema https://github.com/kjanat/kjanat/raw/refs/heads/master/schemas/dprint.schema.json
 
 extends  = "https://raw.githubusercontent.com/kjanat/kjanat/refs/heads/master/configs/dprint.remote.json"
-excludes = ["**/testdata", "**/generated"]
+# Keep checked-in bindings identical to the generator's output.
+excludes = [
+  "**/testdata",
+  "**/generated",
+  "tests/{maps,numeric}/**/*.go",
+  "!tests/{maps,numeric}/**/{*_test,*_fixture}.go",
+]
 
 [json]
 useTabs = true

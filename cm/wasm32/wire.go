@@ -51,8 +51,10 @@ type Inputs struct {
 	buffers map[uint32][]byte
 }
 
-var exportInputs Inputs
-var importInputs *Inputs
+var (
+	exportInputs Inputs
+	importInputs *Inputs
+)
 
 // TakeExportInputs transfers the pending export allocations to the wrapper
 // before it lifts any argument. The synchronous Canonical ABI lowers all of

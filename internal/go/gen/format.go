@@ -19,7 +19,7 @@ func FormatDocComments(docs string, indent bool) string {
 		space = '\t'
 	}
 	var b strings.Builder
-	var lineLength = 0
+	lineLength := 0
 	for _, c := range docs {
 		if lineLength == 0 {
 			b.WriteString(DocCommentPrefix)

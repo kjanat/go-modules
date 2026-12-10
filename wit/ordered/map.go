@@ -30,7 +30,7 @@ func (m *Map[K, V]) Get(k K) (v V) {
 	if e, ok := m.m[k]; ok {
 		return e.v
 	}
-	return
+	return v
 }
 
 // GetOK returns a value of type V if it exists in the map, otherwise the zero value,
@@ -39,7 +39,7 @@ func (m *Map[K, V]) GetOK(k K) (v V, ok bool) {
 	if e, ok := m.m[k]; ok {
 		return e.v, ok
 	}
-	return
+	return v, ok
 }
 
 // Set sets the value of k to v. If k is not present, the value is appended to the end.
@@ -56,7 +56,7 @@ func (m *Map[K, V]) Set(k K, v V) (replaced bool) {
 		m.m = make(map[K]*element[K, V])
 	}
 	m.m[k] = e
-	return
+	return replaced
 }
 
 // Delete deletes key k from the map. It returns true if k was present in the map and deleted.
@@ -66,7 +66,7 @@ func (m *Map[K, V]) Delete(k K) (deleted bool) {
 		m.l.delete(e)
 		return true
 	}
-	return
+	return deleted
 }
 
 // Len returns the number of elements in m.
