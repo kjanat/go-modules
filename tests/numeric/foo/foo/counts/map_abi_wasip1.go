@@ -5,15 +5,17 @@
 package counts
 
 import (
+	"runtime"
+
 	"github.com/kjanat/go-modules/cm"
 	"github.com/kjanat/go-modules/cm/wasm32"
-	"runtime"
 )
 
 func memory32Value_Load(addr uint32) (v uint32) {
 	return wasm32.Load[uint32](addr)
 }
-func memory32Value_Store(a *wasm32.Arena, addr uint32, v uint32) {
+
+func memory32Value_Store(a *wasm32.Arena, addr, v uint32) {
 	wasm32.Store(addr, v)
 }
 
@@ -22,6 +24,7 @@ func memory32ValueLoad(addr uint32) (v cm.Map[uint32, uint32]) {
 		return cm.Tuple[uint32, uint32]{F0: memory32Value_Load(p), F1: memory32Value_Load(p + 4)}
 	})
 }
+
 func memory32ValueStore(a *wasm32.Arena, addr uint32, v cm.Map[uint32, uint32]) {
 	wasm32.StoreMap(a, addr, 8, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[uint32, uint32]) {
 		memory32Value_Store(a, p, pair.F0)
@@ -29,11 +32,13 @@ func memory32ValueStore(a *wasm32.Arena, addr uint32, v cm.Map[uint32, uint32]) 
 	})
 }
 
-var memory32Layout_ = wasm32.Layout{Flat: 1, Scalar: 4}
-var memory32Layout = wasm32.Layout{Flat: 2, Fields: []wasm32.Field{{Offset: 0, Layout: &memory32Layout_}, {Offset: 4, Layout: &memory32Layout_}}}
+var (
+	memory32Layout_ = wasm32.Layout{Flat: 1, Scalar: 4}
+	memory32Layout  = wasm32.Layout{Flat: 2, Fields: []wasm32.Field{{Offset: 0, Layout: &memory32Layout_}, {Offset: 4, Layout: &memory32Layout_}}}
+)
 
 //go:wasmimport foo:foo/counts tally
-func wasmimport_Tally_memory32(_cmArg0 uint32, _cmArg1 uint32)
+func wasmimport_Tally_memory32(_cmArg0, _cmArg1 uint32)
 
 // Tally represents the imported function "tally".
 //
@@ -52,7 +57,8 @@ func Tally(x cm.Map[uint32, uint32]) {
 func memory32Value___Load(addr uint32) (v uint32) {
 	return wasm32.Load[uint32](addr)
 }
-func memory32Value___Store(a *wasm32.Arena, addr uint32, v uint32) {
+
+func memory32Value___Store(a *wasm32.Arena, addr, v uint32) {
 	wasm32.Store(addr, v)
 }
 
@@ -61,6 +67,7 @@ func memory32Value__Load(addr uint32) (v cm.Map[uint32, uint32]) {
 		return cm.Tuple[uint32, uint32]{F0: memory32Value___Load(p), F1: memory32Value___Load(p + 4)}
 	})
 }
+
 func memory32Value__Store(a *wasm32.Arena, addr uint32, v cm.Map[uint32, uint32]) {
 	wasm32.StoreMap(a, addr, 8, 4, v, func(a *wasm32.Arena, p uint32, pair cm.Tuple[uint32, uint32]) {
 		memory32Value___Store(a, p, pair.F0)
@@ -69,14 +76,14 @@ func memory32Value__Store(a *wasm32.Arena, addr uint32, v cm.Map[uint32, uint32]
 }
 
 //go:wasmexport foo:foo/counts#tally
-func wasmexport_Tally_memory32(_cmArg0 uint32, _cmArg1 uint32) {
+func wasmexport_Tally_memory32(_cmArg0, _cmArg1 uint32) {
 	var x cm.Map[uint32, uint32]
 	_cmInputs := wasm32.TakeExportInputs()
 	defer _cmInputs.Release()
 	_cmArena := new(wasm32.Arena)
 	_cmFlat := []uint64{uint64(_cmArg0), uint64(_cmArg1)}
 	_cmValue := _cmArena.Allocate(8, 4)
-	memory32Layout.Unflatten(_cmValue, (_cmFlat)[0:2])
+	memory32Layout.Unflatten(_cmValue, _cmFlat[0:2])
 	x = memory32Value__Load(_cmValue)
 	_cmInputs.Release()
 	Exports.Tally(x)

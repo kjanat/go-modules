@@ -15,6 +15,6 @@ func wasmimport_AllocationsBalanced() (result0 uint32)
 //go:wasmexport foo:foo/maps#allocations-balanced
 func wasmexport_AllocationsBalanced() (result0 uint32) {
 	result := Exports.AllocationsBalanced()
-	result0 = (uint32)(cm.BoolToU32(result))
-	return
+	result0 = uint32(cm.BoolToU32(result))
+	return result0
 }

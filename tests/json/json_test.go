@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+	"tests/generated/wasi/filesystem/v0.2.0/types"
 
 	wallclock "tests/generated/wasi/clocks/v0.2.0/wall-clock"
-	"tests/generated/wasi/filesystem/v0.2.0/types"
 
 	"github.com/kjanat/go-modules/cm"
 )

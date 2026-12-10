@@ -1203,7 +1203,7 @@ func (g *generator) lowerTypeDef(file *gen.File, dir wit.Direction, t *wit.TypeD
 	}
 }
 
-func (g *generator) typeDefLowerFunction(file *gen.File, dir wit.Direction, t *wit.TypeDef, input string, body string) string {
+func (g *generator) typeDefLowerFunction(file *gen.File, dir wit.Direction, t *wit.TypeDef, input, body string) string {
 	use := typeUse{file.Package, dir, t}
 	f, ok := g.lowerFunctions[use]
 	if !ok {
@@ -1427,7 +1427,7 @@ func (g *generator) liftTypeDef(file *gen.File, dir wit.Direction, t *wit.TypeDe
 	}
 }
 
-func (g *generator) typeDefLiftFunction(file *gen.File, dir wit.Direction, t *wit.TypeDef, input string, body string) string {
+func (g *generator) typeDefLiftFunction(file *gen.File, dir wit.Direction, t *wit.TypeDef, input, body string) string {
 	use := typeUse{file.Package, dir, t}
 	f, ok := g.liftFunctions[use]
 	if !ok {
@@ -1677,7 +1677,7 @@ func castable(from, to wit.Type) bool {
 	}
 }
 
-func (g *generator) cmCall(file *gen.File, f string, input string) string {
+func (g *generator) cmCall(file *gen.File, f, input string) string {
 	return file.Import(g.opts.cmPackage) + "." + f + "(" + input + ")"
 }
 

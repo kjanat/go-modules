@@ -77,11 +77,11 @@ func Err[R AnyResult[Shape, OK, Err], Shape, OK, Err any](err Err) R {
 	return upstream.Err[R](err)
 }
 
-func NewVariant[Tag Discriminant, Shape, Align any, T any](tag Tag, data T) Variant[Tag, Shape, Align] {
+func NewVariant[Tag Discriminant, Shape, Align, T any](tag Tag, data T) Variant[Tag, Shape, Align] {
 	return upstream.NewVariant[Tag, Shape, Align](tag, data)
 }
 
-func New[V AnyVariant[Tag, Shape, Align], Tag Discriminant, Shape, Align any, T any](tag Tag, data T) V {
+func New[V AnyVariant[Tag, Shape, Align], Tag Discriminant, Shape, Align, T any](tag Tag, data T) V {
 	return upstream.New[V](tag, data)
 }
 

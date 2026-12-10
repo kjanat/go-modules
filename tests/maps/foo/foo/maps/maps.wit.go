@@ -56,8 +56,8 @@ const (
 //go:nosplit
 func AllocationsBalanced() (result bool) {
 	result0 := wasmimport_AllocationsBalanced()
-	result = (bool)(cm.U32ToBool((uint32)(result0)))
-	return
+	result = bool(cm.U32ToBool(uint32(result0)))
+	return result
 }
 
 // wasmexport_WideParams_params represents the flattened function params for [wasmexport_WideParams].
