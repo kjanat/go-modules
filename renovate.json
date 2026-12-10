@@ -1,6 +1,9 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["config:recommended", "security:gomodIndirectSecurityUpdates"],
+	"extends": [
+		"security:gomodIndirectSecurityUpdates",
+		"github>kjanat/kjanat//configs/renovate/nice"
+	],
 	"forkProcessing": "enabled",
 	"timezone": "Europe/Amsterdam",
 	"schedule": ["* * * * 1"],
