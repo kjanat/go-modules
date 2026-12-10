@@ -8,7 +8,7 @@ The `github.com/kjanat/go-modules/cm` module lives in [`cm/`](cm/) and has its o
 
 ### Changed
 
-- kprint no longer reformats generated map bindings.
+- Renovate now uses the shared `nice` preset and groups toolchain updates across `go.mod` and `go.work` without raising the minimum Go version.
 - Close the embedded wasm-tools runtime before decoding WIT output, and clean up failed or panicking initialization.
 - Copy and release memory-backed arguments for non-map exports in worlds with map bindings.
 - Scope canonical input ownership to each generated standard Go map call, including cleanup when lifting panics. Custom `--cm` runtimes for these bindings must provide the new `wasm32.Inputs` helpers.
