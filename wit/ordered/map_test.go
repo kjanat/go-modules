@@ -29,7 +29,7 @@ func TestMap(t *testing.T) {
 
 	// Test iteration
 	i := 0
-	m.All()(func(k int, v int) bool {
+	m.All()(func(k, v int) bool {
 		if k != i {
 			t.Errorf("m.All() @ %d: k == %d, expected %d", i, k, i)
 		}
@@ -42,7 +42,7 @@ func TestMap(t *testing.T) {
 
 	// Test appending items during iteration
 	i = 0
-	m.All()(func(k int, v int) bool {
+	m.All()(func(k, v int) bool {
 		if i == 3 {
 			m.Set(6, 6)
 		}
@@ -61,7 +61,7 @@ func TestMap(t *testing.T) {
 
 	// Test deleting items during iteration
 	i = 0
-	m.All()(func(k int, v int) bool {
+	m.All()(func(k, v int) bool {
 		if k != i {
 			t.Errorf("m.All() @ %d: k == %d, expected %d", i, k, i)
 		}

@@ -19,13 +19,13 @@ func wasmimport_Tally(x0 *[2]uint32, x1 uint32)
 //go:nosplit
 func Tally(x cm.Map[uint32, uint32]) {
 	x0, x1 := cm.LowerMap[[2]uint32](x)
-	wasmimport_Tally((*[2]uint32)(x0), (uint32)(x1))
+	wasmimport_Tally((*[2]uint32)(x0), uint32(x1))
 	return
 }
 
 //go:wasmexport foo:foo/counts#tally
 func wasmexport_Tally(x0 *[2]uint32, x1 uint32) {
-	x := cm.LiftMap[cm.Map[uint32, uint32]]((*[2]uint32)(x0), (uint32)(x1))
+	x := cm.LiftMap[cm.Map[uint32, uint32]]((*[2]uint32)(x0), uint32(x1))
 	Exports.Tally(x)
 	return
 }
