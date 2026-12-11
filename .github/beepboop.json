@@ -10,7 +10,7 @@
         "prefix": "v"
       },
       "packageTags": ["pkg:golang/github.com/kjanat/go-modules"],
-      "promote": {
+      "release": {
         "publishWhen": "version-pr-merged",
         "workflow": {
           "setup": {
@@ -67,7 +67,7 @@
         "kind": "tags",
         "prefix": "cm/v"
       },
-      "promote": {
+      "release": {
         "publishWhen": "version-pr-merged",
         "workflow": {
           "setup": {
