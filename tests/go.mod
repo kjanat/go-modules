@@ -13,7 +13,7 @@ require (
 require (
 	github.com/coreos/go-semver v0.3.1 // indirect
 	github.com/docker/libtrust v0.0.0-20160708172513-aabc10ec26b7 // indirect
-	github.com/kjanat/wazero v1.12.2 // indirect
+	github.com/kjanat/wazero v1.12.3 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/regclient/regclient v0.12.0 // indirect
@@ -23,7 +23,7 @@ require (
 	go.bytecodealliance.org/cm v0.3.0 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
 
 replace github.com/kjanat/go-modules => ../

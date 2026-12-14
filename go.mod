@@ -6,7 +6,7 @@ toolchain go1.27.4
 
 require (
 	github.com/coreos/go-semver v0.3.1
-	github.com/kjanat/wazero v1.12.2
+	github.com/kjanat/wazero v1.12.3
 	github.com/regclient/regclient v0.12.0
 	github.com/sergi/go-diff v1.4.5
 	github.com/urfave/cli/v3 v3.14.0
@@ -22,5 +22,5 @@ require (
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	github.com/ulikunitz/xz v0.5.18 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
