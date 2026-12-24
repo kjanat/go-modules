@@ -2,7 +2,7 @@ module tests
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/kjanat/go-modules v0.0.0-00010101000000-000000000000
