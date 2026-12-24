@@ -9,7 +9,7 @@ require (
 	github.com/kjanat/wazero v1.12.2
 	github.com/regclient/regclient v0.12.0
 	github.com/sergi/go-diff v1.4.5
-	github.com/urfave/cli/v3 v3.14.0
+	github.com/urfave/cli/v3 v3.16.2
 	go.bytecodealliance.org/cm v0.3.0
 	golang.org/x/mod v0.43.0
 	golang.org/x/tools v0.53.0
