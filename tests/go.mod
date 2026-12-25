@@ -7,7 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/kjanat/go-modules v0.0.0-00010101000000-000000000000
 	github.com/kjanat/go-modules/cm v0.0.0-00010101000000-000000000000
-	golang.org/x/tools v0.53.0
+	golang.org/x/tools v0.54.0
 )
 
 require (
@@ -21,7 +21,7 @@ require (
 	github.com/ulikunitz/xz v0.5.18 // indirect
 	github.com/urfave/cli/v3 v3.14.0 // indirect
 	go.bytecodealliance.org/cm v0.3.0 // indirect
-	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 )
