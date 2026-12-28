@@ -7,7 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/coreos/go-semver v0.3.1
 	github.com/kjanat/wazero v1.12.4
-	github.com/regclient/regclient v0.12.0
+	github.com/regclient/regclient v0.12.1
 	github.com/sergi/go-diff v1.4.5
 	github.com/urfave/cli/v3 v3.14.0
 	go.bytecodealliance.org/cm v0.3.0
@@ -17,7 +17,7 @@ require (
 
 require (
 	github.com/docker/libtrust v0.0.0-20160708172513-aabc10ec26b7 // indirect
-	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	github.com/ulikunitz/xz v0.5.18 // indirect
